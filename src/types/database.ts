@@ -1,0 +1,137 @@
+export type UserRole = 'admin' | 'staff'
+export type PropertyStatus = 'available' | 'reserved' | 'sold'
+export type InvoiceStatus = 'draft' | 'sent' | 'paid' | 'overdue'
+export type EmailType = 'invoice' | 'receipt'
+export type EmailStatus = 'pending' | 'sent' | 'failed'
+
+export interface Profile {
+  id: string
+  full_name: string
+  role: UserRole
+  created_at: string
+}
+
+export interface Client {
+  id: string
+  client_name: string
+  company_name: string | null
+  email: string
+  phone: string | null
+  address: string | null
+  passport_url: string | null
+  notes: string | null
+  created_by: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface Property {
+  id: string
+  estate_name: string
+  plot_number: string
+  plot_size: string | null
+  selling_price: number
+  status: PropertyStatus
+  created_at: string
+  updated_at: string
+}
+
+export interface Sale {
+  id: string
+  client_id: string
+  property_id: string
+  sale_price: number
+  purchase_date: string
+  created_at: string
+  updated_at: string
+  // joined
+  client?: Client
+  property?: Property
+  payments?: Payment[]
+  total_paid?: number
+  outstanding_balance?: number
+}
+
+export interface Payment {
+  id: string
+  sale_id: string
+  amount: number
+  payment_date: string
+  payment_method: string | null
+  reference_number: string | null
+  created_at: string
+  // joined
+  sale?: Sale
+  receipt?: Receipt
+}
+
+export interface Invoice {
+  id: string
+  invoice_number: string
+  client_id: string
+  sale_id: string | null
+  invoice_date: string
+  due_date: string
+  vat_rate: number
+  discount: number
+  status: InvoiceStatus
+  notes: string | null
+  created_at: string
+  updated_at: string
+  // joined
+  client?: Client
+  sale?: Sale
+  items?: InvoiceItem[]
+  subtotal?: number
+  vat_amount?: number
+  total?: number
+}
+
+export interface InvoiceItem {
+  id: string
+  invoice_id: string
+  description: string
+  quantity: number
+  unit_price: number
+  // computed
+  line_total?: number
+}
+
+export interface Receipt {
+  id: string
+  receipt_number: string
+  payment_id: string
+  client_id: string
+  created_at: string
+  // joined
+  payment?: Payment
+  client?: Client
+}
+
+export interface EmailHistory {
+  id: string
+  recipient_email: string
+  subject: string | null
+  type: EmailType | null
+  reference_id: string | null
+  status: EmailStatus
+  sent_at: string | null
+  created_at: string
+}
+
+export interface DashboardStats {
+  total_clients: number
+  total_properties: number
+  properties_sold: number
+  total_revenue: number
+  outstanding_balance: number
+  invoices_sent: number
+  overdue_invoices: number
+}
+
+export interface MonthlyData {
+  month: string
+  revenue: number
+  payments: number
+  outstanding: number
+}

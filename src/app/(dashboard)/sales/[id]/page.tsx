@@ -1,0 +1,120 @@
+'use client'
+import { useEffect, useState } from 'react'
+import { useParams, useRouter } from 'next/navigation'
+import Link from 'next/link'
+import { ArrowLeft, CreditCard, Plus, FileText, Download } from 'lucide-react'
+import { createClient } from '@/lib/supabase/browser'
+import { Sale, Payment } from '@/types/database'
+import { Button } from '@/components/ui/Button'
+import { Modal } from '@/components/ui/Modal'
+import { PageLoader } from '@/components/ui/Spinner'
+import { PaymentForm } from '@/components/payments/PaymentForm'
+import { formatCurrency, formatDate } from '@/lib/utils'
+
+export default function SaleDetailPage() {
+  const { id } = useParams<{ id: string }>()
+  const router = useRouter()
+  const [sale, setSale] = useState<Sale | null>(null)
+  const [payments, setPayments] = useState<Payment[]>([])
+  const [showPayment, setShowPayment] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const supabase = createClient()
+
+  const load = async () => {
+    const [{ data: s }, { data: p }] = await Promise.all([
+      supabase.from('sales').select('*, client:clients(*), property:properties(*)').eq('id', id).single(),
+      supabase.from('payments').select('*').eq('sale_id', id).order('payment_date', { ascending: false }),
+    ])
+    setSale(s)
+    setPayments(p ?? [])
+    setLoading(false)
+  }
+
+  useEffect(() => { load() }, []) // eslint-disable-line
+
+  if (loading) return <PageLoader />
+  if (!sale) return <div className="p-6 text-gray-500">Sale not found</div>
+
+  const totalPaid = payments.reduce((s, p) => s + Number(p.amount), 0)
+  const outstanding = Number(sale.sale_price) - totalPaid
+  const pct = Math.min(100, (totalPaid / Number(sale.sale_price)) * 100)
+
+  return (
+    <div className="max-w-3xl space-y-6">
+      <div className="flex items-center gap-4">
+        <button onClick={() => router.back()} className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg">
+          <ArrowLeft size={18} />
+        </button>
+        <div className="flex-1">
+          <h1 className="text-2xl font-bold text-gray-900">Sale Detail</h1>
+          <p className="text-sm text-gray-500">
+            {(sale.client as any)?.client_name} — {(sale.property as any)?.estate_name} Plot {(sale.property as any)?.plot_number}
+          </p>
+        </div>
+        <Link href={`/invoices/new?sale=${id}`}>
+          <Button variant="outline" size="sm"><FileText size={14} /> Create Invoice</Button>
+        </Link>
+      </div>
+
+      {/* Payment Progress */}
+      <div className="bg-white rounded-xl border border-gray-200 p-6 space-y-4">
+        <h2 className="font-semibold text-gray-900">Payment Summary</h2>
+        <div className="grid grid-cols-3 gap-4 text-center">
+          <div className="bg-gray-50 rounded-lg p-3">
+            <p className="text-xs text-gray-500">Sale Price</p>
+            <p className="font-bold text-gray-900 text-lg">{formatCurrency(sale.sale_price)}</p>
+          </div>
+          <div className="bg-green-50 rounded-lg p-3">
+            <p className="text-xs text-gray-500">Amount Paid</p>
+            <p className="font-bold text-green-700 text-lg">{formatCurrency(totalPaid)}</p>
+          </div>
+          <div className="bg-red-50 rounded-lg p-3">
+            <p className="text-xs text-gray-500">Outstanding</p>
+            <p className="font-bold text-red-600 text-lg">{formatCurrency(outstanding)}</p>
+          </div>
+        </div>
+        <div>
+          <div className="flex justify-between text-xs text-gray-500 mb-1">
+            <span>Payment Progress</span>
+            <span>{pct.toFixed(1)}%</span>
+          </div>
+          <div className="bg-gray-100 rounded-full h-3">
+            <div className="bg-amber-500 rounded-full h-3 transition-all" style={{ width: `${pct}%` }} />
+          </div>
+        </div>
+      </div>
+
+      {/* Payments List */}
+      <div className="bg-white rounded-xl border border-gray-200 shadow-sm">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+          <div className="flex items-center gap-2">
+            <CreditCard size={16} className="text-amber-600" />
+            <h3 className="font-semibold text-gray-900">Payments ({payments.length})</h3>
+          </div>
+          {outstanding > 0 && (
+            <Button size="sm" onClick={() => setShowPayment(true)}><Plus size={14} /> Record Payment</Button>
+          )}
+        </div>
+        {payments.length === 0 ? (
+          <p className="text-sm text-gray-400 px-5 py-6">No payments recorded</p>
+        ) : (
+          <div className="divide-y divide-gray-100">
+            {payments.map(p => (
+              <div key={p.id} className="flex items-center justify-between px-5 py-3">
+                <div>
+                  <p className="text-sm font-medium text-gray-900">{formatCurrency(p.amount)}</p>
+                  <p className="text-xs text-gray-400">{p.payment_method ?? 'N/A'} · Ref: {p.reference_number ?? '—'}</p>
+                </div>
+                <p className="text-sm text-gray-500">{formatDate(p.payment_date)}</p>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <Modal open={showPayment} onClose={() => setShowPayment(false)} title="Record Payment">
+        <PaymentForm saleId={id} onSuccess={() => { setShowPayment(false); load() }} onCancel={() => setShowPayment(false)} />
+      </Modal>
+    </div>
+  )
+}

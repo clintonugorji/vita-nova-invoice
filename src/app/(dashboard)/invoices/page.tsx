@@ -1,0 +1,136 @@
+'use client'
+import { useEffect, useState, useCallback } from 'react'
+import Link from 'next/link'
+import { Plus, FileText, Eye } from 'lucide-react'
+import { createClient } from '@/lib/supabase/browser'
+import { Invoice } from '@/types/database'
+import { Button } from '@/components/ui/Button'
+import { Badge } from '@/components/ui/Badge'
+import { Modal } from '@/components/ui/Modal'
+import { PageLoader } from '@/components/ui/Spinner'
+import { InvoiceForm } from '@/components/invoices/InvoiceForm'
+import { formatCurrency, formatDate } from '@/lib/utils'
+
+const STATUS_FILTERS = ['all', 'draft', 'sent', 'paid', 'overdue'] as const
+
+export default function InvoicesPage() {
+  const [invoices, setInvoices] = useState<Invoice[]>([])
+  const [loading, setLoading] = useState(true)
+  const [showModal, setShowModal] = useState(false)
+  const [search, setSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState<string>('all')
+  const supabase = createClient()
+
+  const fetchInvoices = useCallback(async () => {
+    const { data } = await supabase
+      .from('invoices')
+      .select('*, client:clients(client_name, email), items:invoice_items(*)')
+      .order('created_at', { ascending: false })
+    setInvoices(data ?? [])
+    setLoading(false)
+  }, []) // eslint-disable-line
+
+  useEffect(() => { fetchInvoices() }, [fetchInvoices])
+
+  if (loading) return <PageLoader />
+
+  const filtered = invoices.filter(inv => {
+    const matchStatus = statusFilter === 'all' || inv.status === statusFilter
+    const q = search.toLowerCase()
+    const matchSearch = !q
+      || inv.invoice_number?.toLowerCase().includes(q)
+      || (inv.client as any)?.client_name?.toLowerCase().includes(q)
+      || (inv.client as any)?.email?.toLowerCase().includes(q)
+    return matchStatus && matchSearch
+  })
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">Invoices</h1>
+          <p className="text-sm text-gray-500">{invoices.length} total invoices</p>
+        </div>
+        <Button onClick={() => setShowModal(true)}><Plus size={16} /> New Invoice</Button>
+      </div>
+
+      {/* Filters */}
+      <div className="flex flex-col sm:flex-row gap-3">
+        <input
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          placeholder="Search by invoice number or client..."
+          className="flex-1 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-amber-500"
+        />
+        <div className="flex gap-2 flex-wrap">
+          {STATUS_FILTERS.map(s => (
+            <button key={s} onClick={() => setStatusFilter(s)}
+              className={`px-3 py-1.5 text-xs rounded-full font-medium capitalize transition-colors ${
+                statusFilter === s ? 'bg-amber-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+              }`}>
+              {s}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+        {filtered.length === 0 ? (
+          <div className="text-center py-16">
+            <FileText size={40} className="mx-auto text-gray-300 mb-3" />
+            <p className="text-gray-500">{search || statusFilter !== 'all' ? 'No invoices match your filters' : 'No invoices created yet'}</p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-gray-100 bg-gray-50">
+                  <th className="text-left px-4 py-3 font-medium text-gray-600">Invoice #</th>
+                  <th className="text-left px-4 py-3 font-medium text-gray-600">Client</th>
+                  <th className="text-left px-4 py-3 font-medium text-gray-600 hidden md:table-cell">Date</th>
+                  <th className="text-left px-4 py-3 font-medium text-gray-600 hidden lg:table-cell">Due</th>
+                  <th className="text-left px-4 py-3 font-medium text-gray-600">Amount</th>
+                  <th className="text-left px-4 py-3 font-medium text-gray-600">Status</th>
+                  <th className="px-4 py-3"></th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {filtered.map(inv => {
+                  const items = (inv.items as any[]) ?? []
+                  const subtotal = items.reduce((s: number, i: any) => s + (Number(i.quantity) * Number(i.unit_price)), 0)
+                  const discounted = subtotal - Number(inv.discount ?? 0)
+                  const total = discounted + (discounted * Number(inv.vat_rate ?? 0) / 100)
+                  return (
+                    <tr key={inv.id} className="hover:bg-gray-50">
+                      <td className="px-4 py-3 font-mono text-xs text-gray-700">{inv.invoice_number}</td>
+                      <td className="px-4 py-3">
+                        <p className="font-medium text-gray-900">{(inv.client as any)?.client_name}</p>
+                        <p className="text-xs text-gray-400">{(inv.client as any)?.email}</p>
+                      </td>
+                      <td className="px-4 py-3 text-gray-500 hidden md:table-cell">{formatDate(inv.invoice_date)}</td>
+                      <td className="px-4 py-3 text-gray-500 hidden lg:table-cell">{formatDate(inv.due_date)}</td>
+                      <td className="px-4 py-3 font-semibold text-gray-900">{formatCurrency(total)}</td>
+                      <td className="px-4 py-3"><Badge status={inv.status} /></td>
+                      <td className="px-4 py-3">
+                        <Link href={`/invoices/${inv.id}`}>
+                          <button className="p-1.5 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded"><Eye size={15} /></button>
+                        </Link>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      <Modal open={showModal} onClose={() => setShowModal(false)} title="New Invoice" size="xl">
+        <InvoiceForm
+          onSuccess={() => { setShowModal(false); fetchInvoices() }}
+          onCancel={() => setShowModal(false)}
+        />
+      </Modal>
+    </div>
+  )
+}

@@ -1,0 +1,18 @@
+{
+  "framework": "nextjs",
+  "buildCommand": "npm run build",
+  "devCommand": "npm run dev",
+  "installCommand": "npm install",
+  "env": {
+    "NEXT_PUBLIC_SUPABASE_URL": "@supabase-url",
+    "NEXT_PUBLIC_SUPABASE_ANON_KEY": "@supabase-anon-key",
+    "SUPABASE_SERVICE_ROLE_KEY": "@supabase-service-role-key",
+    "RESEND_API_KEY": "@resend-api-key",
+    "RESEND_FROM_EMAIL": "@resend-from-email",
+    "NEXT_PUBLIC_APP_URL": "@app-url",
+    "NEXT_PUBLIC_COMPANY_NAME": "@company-name",
+    "NEXT_PUBLIC_COMPANY_ADDRESS": "@company-address",
+    "NEXT_PUBLIC_COMPANY_PHONE": "@company-phone",
+    "NEXT_PUBLIC_COMPANY_EMAIL": "@company-email"
+  }
+}
