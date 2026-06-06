@@ -31,9 +31,9 @@ export function RevenueChart({ data }: RevenueChartProps) {
             ]}
           />
           <Legend />
-          <Bar dataKey="revenue" name="Revenue" fill="#b45309" radius={[4, 4, 0, 0]} />
-          <Bar dataKey="payments" name="Payments Received" fill="#fbbf24" radius={[4, 4, 0, 0]} />
-          <Bar dataKey="outstanding" name="Outstanding" fill="#fde68a" radius={[4, 4, 0, 0]} />
+          <Bar dataKey="revenue" name="Revenue" fill="#111827" radius={[4, 4, 0, 0]} />
+          <Bar dataKey="payments" name="Payments Received" fill="#93c5fd" radius={[4, 4, 0, 0]} />
+          <Bar dataKey="outstanding" name="Outstanding" fill="#9ca3af" radius={[4, 4, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>
     </div>

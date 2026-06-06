@@ -1,16 +1,17 @@
 'use client'
 import { useEffect, useState } from 'react'
-import { Receipt, Download, Send } from 'lucide-react'
+import { Receipt, Download, Send, MessageCircle } from 'lucide-react'
 import { createClient } from '@/lib/supabase/browser'
 import { PageLoader } from '@/components/ui/Spinner'
 import { Button } from '@/components/ui/Button'
 import { formatCurrency, formatDate } from '@/lib/utils'
 
 export default function ReceiptsPage() {
-  const [receipts, setReceipts] = useState<any[]>([])
-  const [loading, setLoading] = useState(true)
-  const [search, setSearch] = useState('')
-  const [sending, setSending] = useState<string | null>(null)
+  const [receipts, setReceipts]   = useState<any[]>([])
+  const [loading, setLoading]     = useState(true)
+  const [search, setSearch]       = useState('')
+  const [sending, setSending]     = useState<string | null>(null)
+  const [sendingWA, setSendingWA] = useState<string | null>(null)
   const supabase = createClient()
 
   useEffect(() => {
@@ -29,7 +30,7 @@ export default function ReceiptsPage() {
     const { generateReceiptPDF } = await import('@/components/pdf/generateReceiptPDF')
     const payment = receipt.payment
     const sale = payment?.sale
-    generateReceiptPDF({
+    await generateReceiptPDF({
       receipt_number: receipt.receipt_number,
       payment_date: payment?.payment_date ?? '',
       amount: Number(payment?.amount ?? 0),
@@ -44,10 +45,52 @@ export default function ReceiptsPage() {
     })
   }
 
+  const sendWhatsApp = async (r: any) => {
+    setSendingWA(r.id)
+    try {
+      await fetch('/api/whatsapp/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ templateKey: 'payment_confirmation', paymentId: r.payment?.id }),
+      })
+    } finally {
+      setSendingWA(null)
+    }
+  }
+
   const sendEmail = async (receiptId: string) => {
     setSending(receiptId)
     try {
-      await fetch(`/api/receipts/${receiptId}/email`, { method: 'POST' })
+      const receipt = receipts.find(r => r.id === receiptId)
+      let pdfBase64: string | undefined
+      let pdfFilename = 'receipt.pdf'
+
+      if (receipt) {
+        const { generateReceiptPDF } = await import('@/components/pdf/generateReceiptPDF')
+        const payment = receipt.payment
+        const sale = payment?.sale
+        const result = await generateReceiptPDF({
+          receipt_number:   receipt.receipt_number,
+          payment_date:     payment?.payment_date ?? '',
+          amount:           Number(payment?.amount ?? 0),
+          payment_method:   payment?.payment_method,
+          reference_number: payment?.reference_number,
+          client_name:      receipt.client?.client_name ?? '',
+          client_email:     receipt.client?.email,
+          client_phone:     receipt.client?.phone,
+          property_name:    sale?.property?.estate_name,
+          plot_number:      sale?.property?.plot_number,
+          sale_price:       sale?.sale_price ? Number(sale.sale_price) : undefined,
+        }, { returnBase64: true })
+        pdfBase64 = result as string
+        pdfFilename = `${receipt.receipt_number}.pdf`
+      }
+
+      await fetch(`/api/receipts/${receiptId}/email`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pdfBase64, pdfFilename }),
+      })
     } finally {
       setSending(null)
     }
@@ -119,6 +162,9 @@ export default function ReceiptsPage() {
                         </button>
                         <button onClick={() => sendEmail(r.id)} disabled={sending === r.id} className="p-1.5 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded disabled:opacity-50" title="Send by email">
                           <Send size={15} />
+                        </button>
+                        <button onClick={() => sendWhatsApp(r)} disabled={sendingWA === r.id} className="p-1.5 text-gray-400 hover:text-green-600 hover:bg-green-50 rounded disabled:opacity-50" title="Send via WhatsApp">
+                          <MessageCircle size={15} />
                         </button>
                       </div>
                     </td>

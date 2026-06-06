@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import { ArrowLeft, Download, Send, Edit2, Printer } from 'lucide-react'
+import { ArrowLeft, Download, Send, Edit2, Printer, MessageCircle } from 'lucide-react'
 import { createClient } from '@/lib/supabase/browser'
 import { Invoice } from '@/types/database'
 import { Button } from '@/components/ui/Button'
@@ -18,7 +18,9 @@ export default function InvoiceDetailPage() {
   const [loading, setLoading] = useState(true)
   const [showEdit, setShowEdit] = useState(false)
   const [sendingEmail, setSendingEmail] = useState(false)
-  const [emailMsg, setEmailMsg] = useState('')
+  const [sendingWA, setSendingWA]       = useState(false)
+  const [emailMsg, setEmailMsg]         = useState('')
+  const [waMsg, setWaMsg]               = useState('')
   const supabase = createClient()
 
   const load = async () => {
@@ -39,20 +41,32 @@ export default function InvoiceDetailPage() {
   const downloadPDF = async () => {
     if (!invoice) return
     const { generateInvoicePDF } = await import('@/components/pdf/generateInvoicePDF')
-    generateInvoicePDF(invoice)
+    await generateInvoicePDF(invoice)
   }
 
   const printInvoice = () => window.print()
 
   const sendEmail = async () => {
+    if (!invoice) return
     setSendingEmail(true)
     setEmailMsg('')
     try {
-      const res = await fetch(`/api/invoices/${id}/email`, { method: 'POST' })
+      // Generate PDF client-side and send as base64 attachment
+      const { generateInvoicePDF } = await import('@/components/pdf/generateInvoicePDF')
+      const pdfBase64 = await generateInvoicePDF(invoice, { returnBase64: true })
+
+      const res = await fetch(`/api/invoices/${id}/email`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          pdfBase64,
+          pdfFilename: `${invoice.invoice_number}.pdf`,
+        }),
+      })
       const body = await res.json()
       if (!res.ok) setEmailMsg(body.error ?? 'Failed to send email')
       else {
-        setEmailMsg('Email sent successfully')
+        setEmailMsg('Email sent — PDF attached')
         await supabase.from('invoices').update({ status: 'sent' }).eq('id', id)
         load()
       }
@@ -60,6 +74,25 @@ export default function InvoiceDetailPage() {
       setEmailMsg('Failed to send email')
     } finally {
       setSendingEmail(false)
+    }
+  }
+
+  const sendWhatsApp = async () => {
+    setSendingWA(true)
+    setWaMsg('')
+    try {
+      const res = await fetch('/api/whatsapp/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ templateKey: 'invoice', invoiceId: id }),
+      })
+      const body = await res.json()
+      if (!res.ok) setWaMsg(body.error ?? 'Failed to send WhatsApp')
+      else setWaMsg('WhatsApp message sent successfully')
+    } catch {
+      setWaMsg('Failed to send WhatsApp message')
+    } finally {
+      setSendingWA(false)
     }
   }
 
@@ -98,6 +131,10 @@ export default function InvoiceDetailPage() {
           <Button variant="outline" size="sm" onClick={printInvoice}><Printer size={14} /> Print</Button>
           <Button variant="outline" size="sm" onClick={() => setShowEdit(true)}><Edit2 size={14} /> Edit</Button>
           <Button variant="outline" size="sm" loading={sendingEmail} onClick={sendEmail}><Send size={14} /> Email</Button>
+          <Button variant="outline" size="sm" loading={sendingWA} onClick={sendWhatsApp}
+            className="border-green-300 text-green-700 hover:bg-green-50">
+            <MessageCircle size={14} /> WhatsApp
+          </Button>
           <Button size="sm" onClick={downloadPDF}><Download size={14} /> Download PDF</Button>
         </div>
       </div>
@@ -107,9 +144,14 @@ export default function InvoiceDetailPage() {
           {emailMsg}
         </div>
       )}
+      {waMsg && (
+        <div className={`p-3 rounded-lg text-sm ${waMsg.includes('success') ? 'bg-green-50 text-green-700 border border-green-200' : 'bg-red-50 text-red-700 border border-red-200'}`}>
+          {waMsg}
+        </div>
+      )}
 
       {/* Invoice Preview */}
-      <div id="invoice-print" className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+      <div id="invoice-print" className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden relative">
         {/* Invoice Header */}
         <div className="bg-amber-900 text-white px-8 py-6 flex justify-between items-start">
           <div>

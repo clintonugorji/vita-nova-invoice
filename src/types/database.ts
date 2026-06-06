@@ -1,4 +1,6 @@
 export type UserRole = 'admin' | 'staff'
+export type WhatsAppMessageType = 'invoice' | 'payment_due' | 'overdue' | 'payment_confirmation'
+export type WhatsAppStatus = 'sent' | 'delivered' | 'read' | 'failed'
 export type PropertyStatus = 'available' | 'reserved' | 'sold'
 export type InvoiceStatus = 'draft' | 'sent' | 'paid' | 'overdue'
 export type EmailType = 'invoice' | 'receipt'
@@ -134,4 +136,23 @@ export interface MonthlyData {
   revenue: number
   payments: number
   outstanding: number
+}
+
+export interface WhatsAppMessage {
+  id: string
+  client_id: string | null
+  phone_number: string
+  message_type: WhatsAppMessageType
+  template_name: string
+  wa_message_id: string | null
+  reference_id: string | null
+  status: WhatsAppStatus
+  error_message: string | null
+  sent_at: string
+  delivered_at: string | null
+  read_at: string | null
+  failed_at: string | null
+  created_at: string
+  // joined
+  client?: Client
 }

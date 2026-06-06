@@ -47,7 +47,7 @@ export function Topbar({ profile, onMenuClick }: TopbarProps) {
             onClick={() => setMenuOpen(!menuOpen)}
             className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-gray-100 transition-colors"
           >
-            <div className="w-7 h-7 rounded-full bg-amber-600 flex items-center justify-center text-white text-xs font-semibold">
+            <div className="w-7 h-7 rounded-full bg-gray-900 flex items-center justify-center text-white text-xs font-semibold">
               {profile.full_name?.charAt(0).toUpperCase()}
             </div>
             <div className="hidden sm:block text-left">

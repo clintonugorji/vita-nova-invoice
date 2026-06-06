@@ -4,15 +4,27 @@
   "devCommand": "npm run dev",
   "installCommand": "npm install",
   "env": {
-    "NEXT_PUBLIC_SUPABASE_URL": "@supabase-url",
+    "NEXT_PUBLIC_SUPABASE_URL":      "@supabase-url",
     "NEXT_PUBLIC_SUPABASE_ANON_KEY": "@supabase-anon-key",
-    "SUPABASE_SERVICE_ROLE_KEY": "@supabase-service-role-key",
-    "RESEND_API_KEY": "@resend-api-key",
-    "RESEND_FROM_EMAIL": "@resend-from-email",
-    "NEXT_PUBLIC_APP_URL": "@app-url",
-    "NEXT_PUBLIC_COMPANY_NAME": "@company-name",
-    "NEXT_PUBLIC_COMPANY_ADDRESS": "@company-address",
-    "NEXT_PUBLIC_COMPANY_PHONE": "@company-phone",
-    "NEXT_PUBLIC_COMPANY_EMAIL": "@company-email"
+    "SUPABASE_SERVICE_ROLE_KEY":     "@supabase-service-role-key",
+
+    "BREVO_API_KEY":                 "@brevo-api-key",
+    "EMAIL_FROM_NAME":               "@email-from-name",
+    "EMAIL_FROM_ADDRESS":            "@email-from-address",
+
+    "WHATSAPP_ACCESS_TOKEN":         "@whatsapp-access-token",
+    "WHATSAPP_PHONE_NUMBER_ID":      "@whatsapp-phone-number-id",
+    "WHATSAPP_BUSINESS_ACCOUNT_ID":  "@whatsapp-business-account-id",
+    "WHATSAPP_WEBHOOK_VERIFY_TOKEN": "@whatsapp-webhook-verify-token",
+
+    "NEXT_PUBLIC_APP_URL":           "@app-url",
+    "NEXT_PUBLIC_COMPANY_NAME":      "@company-name",
+    "NEXT_PUBLIC_COMPANY_ADDRESS":   "@company-address",
+    "NEXT_PUBLIC_COMPANY_PHONE":     "@company-phone",
+    "NEXT_PUBLIC_COMPANY_EMAIL":     "@company-email",
+    "NEXT_PUBLIC_COMPANY_WEBSITE":   "@company-website",
+    "NEXT_PUBLIC_BANK_NAME":         "@bank-name",
+    "NEXT_PUBLIC_ACCOUNT_NAME":      "@account-name",
+    "NEXT_PUBLIC_ACCOUNT_NO":        "@account-no"
   }
 }

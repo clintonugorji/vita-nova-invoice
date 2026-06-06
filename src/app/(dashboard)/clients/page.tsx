@@ -1,7 +1,7 @@
 'use client'
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import Link from 'next/link'
-import { Plus, Search, Pencil, Trash2, Eye, User } from 'lucide-react'
+import { Plus, Search, Pencil, Trash2, Eye, User, Upload, Download, FileSpreadsheet, AlertCircle, CheckCircle2, X } from 'lucide-react'
 import { createClient } from '@/lib/supabase/browser'
 import { Client } from '@/types/database'
 import { Button } from '@/components/ui/Button'
@@ -10,20 +10,26 @@ import { Modal } from '@/components/ui/Modal'
 import { ClientForm } from '@/components/clients/ClientForm'
 import { PageLoader } from '@/components/ui/Spinner'
 import { formatDate } from '@/lib/utils'
+import { exportToCSV, exportToXLSX, parseFileToRows } from '@/lib/csv'
+
+interface ImportResult { success: number; failed: number; errors: string[] }
 
 export default function ClientsPage() {
-  const [clients, setClients] = useState<Client[]>([])
-  const [filtered, setFiltered] = useState<Client[]>([])
-  const [search, setSearch] = useState('')
-  const [loading, setLoading] = useState(true)
+  const [clients, setClients]     = useState<Client[]>([])
+  const [filtered, setFiltered]   = useState<Client[]>([])
+  const [search, setSearch]       = useState('')
+  const [loading, setLoading]     = useState(true)
   const [showModal, setShowModal] = useState(false)
-  const [editing, setEditing] = useState<Client | null>(null)
+  const [editing, setEditing]     = useState<Client | null>(null)
+  const [importing, setImporting] = useState(false)
+  const [importResult, setImportResult] = useState<ImportResult | null>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const supabase = createClient()
 
   const fetchClients = useCallback(async () => {
     const { data } = await supabase.from('clients').select('*').order('created_at', { ascending: false })
-    setClients(data ?? [])
-    setFiltered(data ?? [])
+    setClients((data ?? []) as Client[])
+    setFiltered((data ?? []) as Client[])
     setLoading(false)
   }, []) // eslint-disable-line
 
@@ -40,48 +46,152 @@ export default function ClientsPage() {
   }, [search, clients])
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Delete this client? This action cannot be undone.')) return
+    if (!confirm('Delete this client? This cannot be undone.')) return
     await supabase.from('clients').delete().eq('id', id)
     fetchClients()
   }
 
-  const handleSuccess = (client: Client) => {
-    setShowModal(false)
-    setEditing(null)
-    fetchClients()
+  // ── Export ──────────────────────────────────────────────────────────────────
+  const exportRows = () => clients.map(c => ({
+    'Full Name':    c.client_name,
+    'Company':      c.company_name ?? '',
+    'Email':        c.email,
+    'Phone':        c.phone ?? '',
+    'Address':      c.address ?? '',
+    'Notes':        c.notes ?? '',
+    'Date Added':   c.created_at ? formatDate(c.created_at) : '',
+  }))
+
+  const downloadTemplate = () => {
+    exportToCSV([{
+      'Full Name': 'John Doe',
+      'Company':   'Doe Enterprises',
+      'Email':     'john@example.com',
+      'Phone':     '08012345678',
+      'Address':   'No. 1 Example St, Abuja',
+      'Notes':     '',
+    }], 'clients_template')
+  }
+
+  // ── Import ──────────────────────────────────────────────────────────────────
+  const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    e.target.value = ''
+    setImporting(true)
+    setImportResult(null)
+
+    try {
+      const rows = await parseFileToRows(file)
+      let success = 0
+      const errors: string[] = []
+
+      for (const [i, row] of rows.entries()) {
+        const name  = row['Full Name'] || row['full_name'] || row['name'] || row['client_name'] || ''
+        const email = row['Email']     || row['email']     || ''
+        if (!name || !email) {
+          errors.push(`Row ${i + 2}: missing Full Name or Email`)
+          continue
+        }
+        const { error } = await supabase.from('clients').insert({
+          client_name:  name.trim(),
+          company_name: (row['Company']  || row['company_name'] || '').trim() || null,
+          email:        email.trim().toLowerCase(),
+          phone:        (row['Phone']    || row['phone']        || '').trim() || null,
+          address:      (row['Address']  || row['address']      || '').trim() || null,
+          notes:        (row['Notes']    || row['notes']        || '').trim() || null,
+        })
+        if (error) errors.push(`Row ${i + 2} (${name}): ${error.message}`)
+        else success++
+      }
+
+      setImportResult({ success, failed: errors.length, errors })
+      if (success > 0) fetchClients()
+    } catch {
+      setImportResult({ success: 0, failed: 1, errors: ['Failed to parse file. Use the template format.'] })
+    } finally {
+      setImporting(false)
+    }
   }
 
   if (loading) return <PageLoader />
 
   return (
     <div className="space-y-5">
+      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Clients</h1>
           <p className="text-sm text-gray-500">{clients.length} total clients</p>
         </div>
-        <Button onClick={() => { setEditing(null); setShowModal(true) }}>
-          <Plus size={16} /> Add Client
-        </Button>
+        <div className="flex items-center gap-2 flex-wrap">
+          {/* Import */}
+          <input ref={fileInputRef} type="file" accept=".csv,.xlsx,.xls" className="hidden" onChange={handleImport} />
+          <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} loading={importing}>
+            <Upload size={14} /> Import
+          </Button>
+          {/* Export */}
+          <div className="relative group">
+            <Button variant="outline" size="sm">
+              <Download size={14} /> Export
+            </Button>
+            <div className="absolute right-0 top-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-10 hidden group-hover:block min-w-[160px]">
+              <button onClick={() => exportToCSV(exportRows(), 'clients')}
+                className="flex items-center gap-2 w-full px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50">
+                <FileSpreadsheet size={14} /> Export CSV
+              </button>
+              <button onClick={() => exportToXLSX(exportRows(), 'clients')}
+                className="flex items-center gap-2 w-full px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50">
+                <FileSpreadsheet size={14} /> Export Excel
+              </button>
+              <div className="border-t border-gray-100" />
+              <button onClick={downloadTemplate}
+                className="flex items-center gap-2 w-full px-4 py-2.5 text-sm text-gray-500 hover:bg-gray-50">
+                <Download size={14} /> Download Template
+              </button>
+            </div>
+          </div>
+          <Button onClick={() => { setEditing(null); setShowModal(true) }}>
+            <Plus size={16} /> Add Client
+          </Button>
+        </div>
       </div>
 
+      {/* Import result banner */}
+      {importResult && (
+        <div className={`rounded-xl border p-4 flex items-start gap-3 ${
+          importResult.failed === 0 ? 'bg-green-50 border-green-200' : 'bg-amber-50 border-amber-200'
+        }`}>
+          {importResult.failed === 0
+            ? <CheckCircle2 size={18} className="text-green-600 shrink-0 mt-0.5" />
+            : <AlertCircle size={18} className="text-amber-600 shrink-0 mt-0.5" />}
+          <div className="flex-1 text-sm">
+            <p className="font-semibold text-gray-900">
+              {importResult.success} imported{importResult.failed > 0 ? `, ${importResult.failed} failed` : ' successfully'}
+            </p>
+            {importResult.errors.slice(0, 5).map((e, i) => (
+              <p key={i} className="text-xs text-gray-600 mt-0.5">{e}</p>
+            ))}
+          </div>
+          <button onClick={() => setImportResult(null)} className="text-gray-400 hover:text-gray-600 shrink-0"><X size={16} /></button>
+        </div>
+      )}
+
+      {/* Search */}
       <div className="relative max-w-sm">
         <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-        <input
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          placeholder="Search clients..."
-          className="w-full pl-9 pr-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-amber-500"
-        />
+        <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search clients..."
+          className="w-full pl-9 pr-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-900" />
       </div>
 
+      {/* Table */}
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
         {filtered.length === 0 ? (
           <div className="text-center py-16">
             <User size={40} className="mx-auto text-gray-300 mb-3" />
             <p className="text-gray-500 font-medium">No clients found</p>
             <p className="text-sm text-gray-400 mt-1">
-              {search ? 'Try a different search term' : 'Add your first client to get started'}
+              {search ? 'Try a different search term' : 'Add your first client or import a spreadsheet'}
             </p>
           </div>
         ) : (
@@ -93,7 +203,7 @@ export default function ClientsPage() {
                   <th className="text-left px-4 py-3 font-medium text-gray-600 hidden sm:table-cell">Email</th>
                   <th className="text-left px-4 py-3 font-medium text-gray-600 hidden md:table-cell">Phone</th>
                   <th className="text-left px-4 py-3 font-medium text-gray-600 hidden lg:table-cell">Added</th>
-                  <th className="px-4 py-3"></th>
+                  <th className="px-4 py-3" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -103,7 +213,7 @@ export default function ClientsPage() {
                       <div className="flex items-center gap-3">
                         {client.passport_url
                           ? <img src={client.passport_url} alt="" className="w-8 h-8 rounded-full object-cover" />
-                          : <div className="w-8 h-8 rounded-full bg-amber-100 flex items-center justify-center text-amber-700 font-semibold text-xs">{client.client_name.charAt(0)}</div>
+                          : <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-700 font-semibold text-xs">{client.client_name.charAt(0)}</div>
                         }
                         <div>
                           <p className="font-medium text-gray-900">{client.client_name}</p>
@@ -117,10 +227,12 @@ export default function ClientsPage() {
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-1 justify-end">
                         <Link href={`/clients/${client.id}`}>
-                          <button className="p-1.5 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded"><Eye size={15} /></button>
+                          <button className="p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded"><Eye size={15} /></button>
                         </Link>
-                        <button onClick={() => { setEditing(client); setShowModal(true) }} className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded"><Pencil size={15} /></button>
-                        <button onClick={() => handleDelete(client.id)} className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded"><Trash2 size={15} /></button>
+                        <button onClick={() => { setEditing(client); setShowModal(true) }}
+                          className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded"><Pencil size={15} /></button>
+                        <button onClick={() => handleDelete(client.id)}
+                          className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded"><Trash2 size={15} /></button>
                       </div>
                     </td>
                   </tr>
@@ -131,8 +243,11 @@ export default function ClientsPage() {
         )}
       </div>
 
-      <Modal open={showModal} onClose={() => { setShowModal(false); setEditing(null) }} title={editing ? 'Edit Client' : 'Add New Client'} size="lg">
-        <ClientForm defaultValues={editing ?? undefined} onSuccess={handleSuccess} onCancel={() => { setShowModal(false); setEditing(null) }} />
+      <Modal open={showModal} onClose={() => { setShowModal(false); setEditing(null) }}
+        title={editing ? 'Edit Client' : 'Add New Client'} size="lg">
+        <ClientForm defaultValues={editing ?? undefined}
+          onSuccess={() => { setShowModal(false); setEditing(null); fetchClients() }}
+          onCancel={() => { setShowModal(false); setEditing(null) }} />
       </Modal>
     </div>
   )

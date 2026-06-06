@@ -13,6 +13,14 @@ export function formatCurrency(amount: number): string {
   }).format(amount)
 }
 
+/** PDF-safe currency — uses "NGN" prefix because jsPDF's built-in fonts don't support ₦ */
+export function formatCurrencyPDF(amount: number): string {
+  return 'NGN ' + new Intl.NumberFormat('en-NG', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(amount)
+}
+
 export function formatDate(date: string | Date): string {
   return new Intl.DateTimeFormat('en-NG', {
     day: '2-digit',

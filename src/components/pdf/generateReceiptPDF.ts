@@ -1,5 +1,10 @@
 import jsPDF from 'jspdf'
-import { formatCurrency, formatDate } from '@/lib/utils'
+import { formatCurrencyPDF, formatDate } from '@/lib/utils'
+
+const BRAND_DARK: [number, number, number] = [17, 24, 39]
+const BRAND_MID: [number, number, number]  = [75, 85, 99]
+const BRAND_LIGHT: [number, number, number]= [243, 244, 246]
+const WHITE: [number, number, number]      = [255, 255, 255]
 
 interface ReceiptData {
   receipt_number: string
@@ -15,54 +20,85 @@ interface ReceiptData {
   sale_price?: number
 }
 
-export function generateReceiptPDF(data: ReceiptData) {
+async function loadImageAsDataUrl(src: string): Promise<string | null> {
+  try {
+    const res = await fetch(src)
+    if (!res.ok) return null
+    const blob = await res.blob()
+    return await new Promise((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload  = () => resolve(reader.result as string)
+      reader.onerror = reject
+      reader.readAsDataURL(blob)
+    })
+  } catch {
+    return null
+  }
+}
+
+export async function generateReceiptPDF(data: ReceiptData, options?: { returnBase64?: boolean }): Promise<string | void> {
   const doc = new jsPDF()
   const pageW = doc.internal.pageSize.getWidth()
+  const pageH = doc.internal.pageSize.getHeight()
 
-  const companyName = process.env.NEXT_PUBLIC_COMPANY_NAME ?? 'VITA NOVA GROUP'
-  const companyAddress = process.env.NEXT_PUBLIC_COMPANY_ADDRESS ?? 'Lagos, Nigeria'
-  const companyPhone = process.env.NEXT_PUBLIC_COMPANY_PHONE ?? ''
+  const companyName    = 'VITA NOVA GROUP'
+  const companyAddress = 'No.8, Lake Chad Crescent, Maitama, Abuja.'
+  const companyPhone   = process.env.NEXT_PUBLIC_COMPANY_PHONE ?? '+2348088880619'
+  const companyEmail   = process.env.NEXT_PUBLIC_COMPANY_EMAIL ?? 'info@vitanovagroup.ng'
+  const companyWebsite = process.env.NEXT_PUBLIC_COMPANY_WEBSITE ?? 'www.vitanovagroup.ng'
 
-  // Header bar
-  doc.setFillColor(120, 53, 15)
-  doc.rect(0, 0, pageW, 38, 'F')
+  const bankName      = process.env.NEXT_PUBLIC_BANK_NAME    ?? 'Zenith Bank Plc'
+  const accountName   = process.env.NEXT_PUBLIC_ACCOUNT_NAME ?? 'Vita Nova Group Ltd'
+  const accountNumber = process.env.NEXT_PUBLIC_ACCOUNT_NO   ?? '1234567890'
+  const sortCode      = process.env.NEXT_PUBLIC_SORT_CODE    ?? ''
 
-  doc.setTextColor(255, 255, 255)
-  doc.setFontSize(20)
+  // ── HEADER BAR ───────────────────────────────────────────────────────────────
+  doc.setFillColor(...BRAND_DARK)
+  doc.rect(0, 0, pageW, 42, 'F')
+
+  doc.setFillColor(...BRAND_MID)
+  doc.rect(0, 0, pageW, 3, 'F')
+
+  const logoDataUrl = await loadImageAsDataUrl('/logo.png')
+  if (logoDataUrl) {
+    doc.addImage(logoDataUrl, 'PNG', 10, 6, 28, 28)
+  }
+
+  const textX = logoDataUrl ? 42 : 14
+  doc.setTextColor(...WHITE)
+  doc.setFontSize(16)
   doc.setFont('helvetica', 'bold')
-  doc.text(companyName, 14, 16)
-  doc.setFontSize(9)
+  doc.text(companyName, textX, 17)
+  doc.setFontSize(8)
   doc.setFont('helvetica', 'normal')
-  doc.text(companyAddress, 14, 24)
-  if (companyPhone) doc.text(companyPhone, 14, 30)
+  doc.text(companyAddress, textX, 24)
+  doc.text(`${companyPhone}  |  ${companyEmail}`, textX, 30)
+  doc.text(companyWebsite, textX, 36)
 
   doc.setFontSize(24)
   doc.setFont('helvetica', 'bold')
-  doc.text('RECEIPT', pageW - 14, 20, { align: 'right' })
+  doc.text('RECEIPT', pageW - 14, 18, { align: 'right' })
   doc.setFontSize(10)
   doc.setFont('helvetica', 'normal')
-  doc.text(data.receipt_number, pageW - 14, 30, { align: 'right' })
+  doc.text(data.receipt_number, pageW - 14, 28, { align: 'right' })
 
   doc.setTextColor(0, 0, 0)
 
-  // Decorative line
-  doc.setDrawColor(120, 53, 15)
-  doc.setLineWidth(1)
-  doc.line(14, 44, pageW - 14, 44)
+  // ── RECEIVED FROM ────────────────────────────────────────────────────────────
+  let y = 52
 
-  let y = 56
-
-  // Received From
-  doc.setFontSize(10)
+  doc.setFontSize(8)
   doc.setFont('helvetica', 'bold')
-  doc.setTextColor(120, 53, 15)
+  doc.setTextColor(...BRAND_DARK)
   doc.text('RECEIVED FROM', 14, y)
-  doc.setTextColor(0, 0, 0)
-  doc.setFont('helvetica', 'normal')
-  y += 7
+  doc.setDrawColor(...BRAND_MID)
+  doc.setLineWidth(0.3)
+  doc.line(14, y + 1.5, 90, y + 1.5)
 
+  y += 7
   doc.setFontSize(13)
   doc.setFont('helvetica', 'bold')
+  doc.setTextColor(0, 0, 0)
   doc.text(data.client_name, 14, y)
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(9)
@@ -70,82 +106,142 @@ export function generateReceiptPDF(data: ReceiptData) {
   if (data.client_email) { doc.text(data.client_email, 14, y); y += 5 }
   if (data.client_phone) { doc.text(data.client_phone, 14, y); y += 5 }
 
-  // Payment amount box
-  doc.setFillColor(254, 243, 199)
-  doc.setDrawColor(217, 119, 6)
-  doc.roundedRect(14, y + 4, pageW - 28, 24, 3, 3, 'FD')
-  doc.setFontSize(12)
-  doc.setFont('helvetica', 'bold')
-  doc.setTextColor(120, 53, 15)
-  doc.text('AMOUNT PAID', pageW / 2, y + 13, { align: 'center' })
-  doc.setFontSize(20)
-  doc.text(formatCurrency(data.amount), pageW / 2, y + 23, { align: 'center' })
-  doc.setTextColor(0, 0, 0)
-  y += 38
+  y += 4
 
-  // Payment details grid
-  const details: [string, string][] = [
-    ['Payment Date', formatDate(data.payment_date)],
-    ['Payment Method', (data.payment_method ?? 'N/A').replace('_', ' ').toUpperCase()],
-    ['Reference Number', data.reference_number ?? '—'],
-  ]
-  if (data.property_name) {
-    details.push(['Property', `${data.property_name} — Plot ${data.plot_number ?? ''}`])
-  }
-  if (data.sale_price) {
-    details.push(['Sale Price', formatCurrency(data.sale_price)])
-  }
+  // ── AMOUNT BOX ───────────────────────────────────────────────────────────────
+  doc.setFillColor(...BRAND_DARK)
+  doc.setDrawColor(...BRAND_DARK)
+  doc.setLineWidth(0)
+  doc.roundedRect(14, y, pageW - 28, 26, 2, 2, 'F')
 
   doc.setFontSize(9)
-  details.forEach(([label, value], i) => {
-    const row = Math.floor(i / 2)
-    const col = i % 2
-    const bx = 14 + col * (pageW / 2 - 14)
-    const by = y + row * 16
+  doc.setFont('helvetica', 'bold')
+  doc.setTextColor(...BRAND_LIGHT)
+  doc.text('AMOUNT PAID', pageW / 2, y + 8, { align: 'center' })
 
+  doc.setFontSize(22)
+  doc.setFont('helvetica', 'bold')
+  doc.setTextColor(...WHITE)
+  doc.text(formatCurrencyPDF(data.amount), pageW / 2, y + 20, { align: 'center' })
+
+  doc.setTextColor(0, 0, 0)
+  y += 34
+
+  // ── PAYMENT DETAILS GRID ─────────────────────────────────────────────────────
+  doc.setFontSize(8)
+  doc.setFont('helvetica', 'bold')
+  doc.setTextColor(...BRAND_DARK)
+  doc.text('PAYMENT DETAILS', 14, y)
+  doc.setDrawColor(...BRAND_MID)
+  doc.setLineWidth(0.3)
+  doc.line(14, y + 1.5, pageW - 14, y + 1.5)
+  y += 8
+
+  const details: [string, string][] = [
+    ['Payment Date',    formatDate(data.payment_date)],
+    ['Payment Method',  (data.payment_method ?? 'N/A').replace('_', ' ').toUpperCase()],
+    ['Reference No.',   data.reference_number ?? '—'],
+    ...(data.property_name ? [['Property', `${data.property_name} — Plot ${data.plot_number ?? ''}`] as [string, string]] : []),
+    ...(data.sale_price    ? [['Sale Price', formatCurrencyPDF(data.sale_price)] as [string, string]] : []),
+  ]
+
+  const colW = (pageW - 28) / 2
+  details.forEach(([label, value], i) => {
+    const col = i % 2
+    const row = Math.floor(i / 2)
+    const cx = 14 + col * colW
+    const ry = y + row * 16
+
+    doc.setFillColor(...BRAND_LIGHT)
+    doc.rect(cx, ry - 3, colW - 4, 14, 'F')
+
+    doc.setFontSize(7)
     doc.setFont('helvetica', 'bold')
-    doc.setTextColor(107, 114, 128)
-    doc.text(label, bx, by)
-    doc.setFont('helvetica', 'normal')
-    doc.setTextColor(17, 24, 39)
-    doc.text(value, bx, by + 6)
+    doc.setTextColor(...BRAND_MID)
+    doc.text(label.toUpperCase(), cx + 3, ry + 2)
+
+    doc.setFontSize(9)
+    doc.setFont('helvetica', 'bold')
+    doc.setTextColor(...BRAND_DARK)
+    doc.text(value, cx + 3, ry + 8)
   })
 
-  const rowsUsed = Math.ceil(details.length / 2)
-  y += rowsUsed * 16 + 10
+  y += Math.ceil(details.length / 2) * 16 + 8
 
-  // Divider
+  // ── BANK ACCOUNT DETAILS ─────────────────────────────────────────────────────
+  doc.setFillColor(...BRAND_LIGHT)
+  doc.setDrawColor(...BRAND_MID)
   doc.setLineWidth(0.3)
-  doc.setDrawColor(229, 231, 235)
-  doc.line(14, y, pageW - 14, y)
-  y += 10
+  doc.roundedRect(14, y, pageW - 28, sortCode ? 34 : 28, 2, 2, 'FD')
 
-  // Acknowledgment
-  doc.setFontSize(9)
+  doc.setFontSize(8.5)
+  doc.setFont('helvetica', 'bold')
+  doc.setTextColor(...BRAND_DARK)
+  doc.text('PAYMENT DETAILS', 20, y + 7)
+  doc.setDrawColor(...BRAND_MID)
+  doc.setLineWidth(0.3)
+  doc.line(20, y + 9, pageW - 20, y + 9)
+
+  const bankCols = [
+    ['BANK NAME',      bankName],
+    ['ACCOUNT NAME',   accountName],
+    ['ACCOUNT NUMBER', accountNumber],
+    ...(sortCode ? [['SORT CODE', sortCode]] : []),
+  ]
+  const bankColW = (pageW - 40) / bankCols.length
+  bankCols.forEach(([lbl, val], i) => {
+    const cx = 20 + i * bankColW
+    doc.setFontSize(7)
+    doc.setFont('helvetica', 'bold')
+    doc.setTextColor(...BRAND_MID)
+    doc.text(lbl, cx, y + 15)
+    doc.setFontSize(9)
+    doc.setFont('helvetica', 'bold')
+    doc.setTextColor(...BRAND_DARK)
+    doc.text(val, cx, y + 21)
+  })
+
+  y += (sortCode ? 34 : 28) + 10
+
+  // ── ACKNOWLEDGMENT ───────────────────────────────────────────────────────────
+  doc.setDrawColor(...BRAND_LIGHT)
+  doc.setLineWidth(0.5)
+  doc.line(14, y, pageW - 14, y)
+  y += 8
+
+  doc.setFontSize(8.5)
   doc.setFont('helvetica', 'italic')
-  doc.setTextColor(107, 114, 128)
-  const ack = `This receipt confirms payment of ${formatCurrency(data.amount)} received from ${data.client_name} on ${formatDate(data.payment_date)}.`
+  doc.setTextColor(...BRAND_MID)
+  const ack = `This receipt confirms payment of ${formatCurrencyPDF(data.amount)} received from ${data.client_name} on ${formatDate(data.payment_date)}.`
   const ackLines = doc.splitTextToSize(ack, pageW - 28)
   doc.text(ackLines, 14, y)
-  y += ackLines.length * 5 + 10
+  y += ackLines.length * 5 + 14
 
-  // Signature lines
+  // ── SIGNATURE LINES ──────────────────────────────────────────────────────────
   doc.setFont('helvetica', 'normal')
   doc.setTextColor(0, 0, 0)
   doc.setLineWidth(0.4)
-  doc.setDrawColor(156, 163, 175)
-  doc.line(14, y + 12, 80, y + 12)
-  doc.line(pageW - 80, y + 12, pageW - 14, y + 12)
+  doc.setDrawColor(...BRAND_MID)
+  doc.line(14, y, 80, y)
+  doc.line(pageW - 80, y, pageW - 14, y)
   doc.setFontSize(8)
-  doc.setTextColor(107, 114, 128)
-  doc.text('Authorized Signature', 14, y + 17)
-  doc.text("Client's Signature", pageW - 80, y + 17)
+  doc.setTextColor(...BRAND_MID)
+  doc.text('Authorized Signature', 14, y + 5)
+  doc.text("Client's Signature", pageW - 80, y + 5)
 
-  // Footer
-  const footerY = doc.internal.pageSize.getHeight() - 10
-  doc.setFontSize(7.5)
-  doc.setTextColor(156, 163, 175)
-  doc.text('Thank you for your business. This is a computer-generated receipt.', pageW / 2, footerY, { align: 'center' })
+  // ── FOOTER ───────────────────────────────────────────────────────────────────
+  doc.setFillColor(...BRAND_DARK)
+  doc.rect(0, pageH - 14, pageW, 14, 'F')
+  doc.setFontSize(8)
+  doc.setFont('helvetica', 'normal')
+  doc.setTextColor(...BRAND_LIGHT)
+  doc.text('Thank you for your business. This is a computer-generated receipt.', pageW / 2, pageH - 7, { align: 'center' })
+  doc.setTextColor(...BRAND_MID)
+  doc.text(companyWebsite, pageW / 2, pageH - 3, { align: 'center' })
 
+  if (options?.returnBase64) {
+    const dataUri = doc.output('datauristring')
+    return dataUri.split(',')[1]
+  }
   doc.save(`${data.receipt_number}.pdf`)
 }
