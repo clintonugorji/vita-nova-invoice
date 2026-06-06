@@ -30,16 +30,20 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const companyName = process.env.NEXT_PUBLIC_COMPANY_NAME ?? 'VITA NOVA GROUP'
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? ''
 
+  // Escape HTML to prevent injection in email body
+  const esc = (s: string) => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')
+  const clientName = esc((invoice.client as any)?.client_name ?? '')
+
   const html = `
     <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
       <div style="background:#111827; color:white; padding:24px; border-radius:8px 8px 0 0;">
         <h1 style="margin:0; font-size:20px;">${companyName}</h1>
       </div>
       <div style="padding:24px; border:1px solid #e5e7eb; border-top:none; border-radius:0 0 8px 8px;">
-        <p>Dear ${(invoice.client as any)?.client_name},</p>
-        <p>Please find your invoice <strong>${invoice.invoice_number}</strong> attached to this email.</p>
-        <p><strong>Due Date:</strong> ${invoice.due_date}</p>
-        ${appUrl ? `<p><a href="${appUrl}/invoices/${invoice.id}" style="background:#111827;color:white;padding:10px 20px;border-radius:6px;text-decoration:none;display:inline-block;">View Online</a></p>` : ''}
+        <p>Dear ${clientName},</p>
+        <p>Please find your invoice <strong>${esc(invoice.invoice_number ?? '')}</strong> attached to this email.</p>
+        <p><strong>Due Date:</strong> ${esc(invoice.due_date ?? '')}</p>
+        ${appUrl ? `<p><a href="${appUrl}/invoices/${esc(invoice.id)}" style="background:#111827;color:white;padding:10px 20px;border-radius:6px;text-decoration:none;display:inline-block;">View Online</a></p>` : ''}
         <p style="color:#6b7280;font-size:12px;">This is an automated message from ${companyName}.</p>
       </div>
     </div>

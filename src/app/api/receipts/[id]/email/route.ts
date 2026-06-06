@@ -30,16 +30,19 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const companyName = process.env.NEXT_PUBLIC_COMPANY_NAME ?? 'VITA NOVA GROUP'
   const payment = receipt.payment as any
 
+  const esc = (s: string) => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')
+  const clientName = esc((receipt.client as any)?.client_name ?? '')
+
   const html = `
     <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
       <div style="background:#111827; color:white; padding:24px; border-radius:8px 8px 0 0;">
         <h1 style="margin:0; font-size:20px;">${companyName}</h1>
       </div>
       <div style="padding:24px; border:1px solid #e5e7eb; border-top:none; border-radius:0 0 8px 8px;">
-        <p>Dear ${(receipt.client as any)?.client_name},</p>
-        <p>We acknowledge receipt of your payment. Please find your receipt <strong>${receipt.receipt_number}</strong> attached to this email.</p>
+        <p>Dear ${clientName},</p>
+        <p>We acknowledge receipt of your payment. Please find your receipt <strong>${esc(receipt.receipt_number ?? '')}</strong> attached to this email.</p>
         ${payment ? `<p><strong>Amount:</strong> NGN ${Number(payment.amount).toLocaleString('en-NG', { minimumFractionDigits: 2 })}</p>` : ''}
-        ${payment ? `<p><strong>Payment Date:</strong> ${payment.payment_date}</p>` : ''}
+        ${payment ? `<p><strong>Payment Date:</strong> ${esc(payment.payment_date ?? '')}</p>` : ''}
         <p style="color:#6b7280;font-size:12px;">This is an automated message from ${companyName}.</p>
       </div>
     </div>

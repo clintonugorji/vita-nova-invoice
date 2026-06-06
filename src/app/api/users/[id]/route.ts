@@ -16,10 +16,15 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const { id } = await params
   const { role: newRole, full_name } = await req.json()
 
+  // Whitelist allowed roles
+  if (newRole && !['admin', 'staff'].includes(newRole)) {
+    return NextResponse.json({ error: 'Invalid role' }, { status: 400 })
+  }
+
   const admin = await createAdminClient()
   const updates: Record<string, string> = {}
   if (newRole)    updates.role      = newRole
-  if (full_name)  updates.full_name = full_name
+  if (full_name)  updates.full_name = String(full_name).slice(0, 100)
 
   const { error } = await (admin as any).from('profiles').update(updates).eq('id', id)
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })

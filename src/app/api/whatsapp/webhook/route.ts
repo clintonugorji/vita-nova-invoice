@@ -1,5 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { createHmac } from 'crypto'
 import { createAdminClient } from '@/lib/supabase/server'
+
+// Verify Meta's X-Hub-Signature-256 header
+async function verifySignature(req: NextRequest, rawBody: string): Promise<boolean> {
+  const appSecret = process.env.WHATSAPP_APP_SECRET
+  if (!appSecret) return true // Skip if not configured (dev only)
+
+  const signature = req.headers.get('x-hub-signature-256')
+  if (!signature) return false
+
+  const expected = 'sha256=' + createHmac('sha256', appSecret).update(rawBody).digest('hex')
+  // Constant-time comparison to prevent timing attacks
+  if (signature.length !== expected.length) return false
+  let mismatch = 0
+  for (let i = 0; i < signature.length; i++) {
+    mismatch |= signature.charCodeAt(i) ^ expected.charCodeAt(i)
+  }
+  return mismatch === 0
+}
 
 // ── GET — Meta webhook verification ─────────────────────────────────────────
 export async function GET(req: NextRequest) {
@@ -17,7 +36,14 @@ export async function GET(req: NextRequest) {
 // ── POST — Incoming delivery status events ──────────────────────────────────
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json() as Record<string, any>
+    const rawBody = await req.text()
+
+    // Verify request is genuinely from Meta
+    if (!await verifySignature(req, rawBody)) {
+      return new NextResponse('Unauthorized', { status: 401 })
+    }
+
+    const body = JSON.parse(rawBody) as Record<string, any>
 
     // Extract statuses from Meta's webhook payload
     const entries: any[] = body.entry ?? []
