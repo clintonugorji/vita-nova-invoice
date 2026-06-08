@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: createError?.message ?? 'Failed to create user' }, { status: 500 })
   }
 
-  const { error: profileError } = await (admin as any).from('profiles').insert({
+  const { error: profileError } = await admin.from('profiles').insert({
     id: newUser.user.id,
     full_name,
     role: role ?? 'staff',

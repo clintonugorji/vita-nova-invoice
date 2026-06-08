@@ -26,7 +26,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (newRole)    updates.role      = newRole
   if (full_name)  updates.full_name = String(full_name).slice(0, 100)
 
-  const { error } = await (admin as any).from('profiles').update(updates).eq('id', id)
+  const { error } = await admin.from('profiles').update(updates).eq('id', id)
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
   return NextResponse.json({ success: true })
