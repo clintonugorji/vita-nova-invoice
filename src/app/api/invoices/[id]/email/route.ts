@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { randomUUID } from 'crypto'
 import { createClient } from '@/lib/supabase/server'
 import { sendEmail } from '@/lib/mailer'
 
@@ -27,10 +28,17 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const body = await req.json().catch(() => ({}))
   const { pdfBase64, pdfFilename } = body as { pdfBase64?: string; pdfFilename?: string }
 
-  const companyName = process.env.NEXT_PUBLIC_COMPANY_NAME ?? 'VITA NOVA GROUP'
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? ''
+  // Generate or reuse public token for client view link
+  let publicToken = (invoice as any).public_token as string | null
+  if (!publicToken) {
+    publicToken = randomUUID()
+    await supabase.from('invoices').update({ public_token: publicToken }).eq('id', id)
+  }
 
-  // Escape HTML to prevent injection in email body
+  const companyName = process.env.NEXT_PUBLIC_COMPANY_NAME ?? 'VITA NOVA GROUP'
+  const appUrl      = process.env.NEXT_PUBLIC_APP_URL ?? ''
+  const viewUrl     = appUrl ? `${appUrl}/view/${publicToken}` : null
+
   const esc = (s: string) => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')
   const clientName = esc((invoice.client as any)?.client_name ?? '')
 
@@ -43,8 +51,17 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         <p>Dear ${clientName},</p>
         <p>Please find your invoice <strong>${esc(invoice.invoice_number ?? '')}</strong> attached to this email.</p>
         <p><strong>Due Date:</strong> ${esc(invoice.due_date ?? '')}</p>
-        ${appUrl ? `<p><a href="${appUrl}/invoices/${esc(invoice.id)}" style="background:#111827;color:white;padding:10px 20px;border-radius:6px;text-decoration:none;display:inline-block;">View Online</a></p>` : ''}
-        <p style="color:#6b7280;font-size:12px;">This is an automated message from ${companyName}.</p>
+        ${viewUrl ? `
+        <p style="margin-top:20px;">
+          <a href="${viewUrl}"
+            style="background:#111827;color:white;padding:12px 24px;border-radius:6px;text-decoration:none;display:inline-block;font-weight:600;">
+            View Invoice Online
+          </a>
+        </p>
+        <p style="color:#9ca3af;font-size:11px;margin-top:8px;">
+          Or copy this link: ${viewUrl}
+        </p>` : ''}
+        <p style="color:#6b7280;font-size:12px;margin-top:20px;">This is an automated message from ${companyName}.</p>
       </div>
     </div>
   `

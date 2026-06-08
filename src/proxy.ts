@@ -28,9 +28,10 @@ export async function proxy(request: NextRequest) {
   } = await supabase.auth.getUser()
 
   const isAuthPath = request.nextUrl.pathname.startsWith('/login')
-  const isApiPath = request.nextUrl.pathname.startsWith('/api')
+  const isApiPath  = request.nextUrl.pathname.startsWith('/api')
+  const isViewPath = request.nextUrl.pathname.startsWith('/view') // public invoice links
 
-  if (!user && !isAuthPath && !isApiPath) {
+  if (!user && !isAuthPath && !isApiPath && !isViewPath) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
     return NextResponse.redirect(url)
