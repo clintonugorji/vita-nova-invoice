@@ -3,8 +3,8 @@ import { createClient } from '@/lib/supabase/server'
 import { sendEmail } from '@/lib/mailer'
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  if (!process.env.BREVO_API_KEY) {
-    return NextResponse.json({ error: 'Email not configured. Set BREVO_API_KEY in .env.local' }, { status: 501 })
+  if (!process.env.RESEND_API_KEY) {
+    return NextResponse.json({ error: 'Email not configured. Set RESEND_API_KEY in environment variables.' }, { status: 501 })
   }
 
   const { id } = await params

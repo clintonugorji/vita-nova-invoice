@@ -1,10 +1,8 @@
 export const FROM_ADDRESS =
-  process.env.EMAIL_FROM_ADDRESS ?? 'vitanovagroupng@outlook.com'
+  process.env.EMAIL_FROM_ADDRESS ?? 'onboarding@resend.dev'
 
 export const FROM_NAME =
   process.env.EMAIL_FROM_NAME ?? 'Vita Nova Group'
-
-export const fromHeader = `"${FROM_NAME}" <${FROM_ADDRESS}>`
 
 export async function sendEmail({
   to,
@@ -17,33 +15,34 @@ export async function sendEmail({
   html: string
   attachments?: { filename: string; content: string }[]
 }) {
-  const apiKey = process.env.BREVO_API_KEY ?? process.env.SMTP_PASS
+  const apiKey = process.env.RESEND_API_KEY
+  if (!apiKey) throw new Error('RESEND_API_KEY is not set')
 
   const body: Record<string, unknown> = {
-    sender:  { name: FROM_NAME, email: FROM_ADDRESS },
-    to:      [{ email: to }],
+    from:    `${FROM_NAME} <${FROM_ADDRESS}>`,
+    to:      [to],
     subject,
-    htmlContent: html,
+    html,
   }
 
   if (attachments?.length) {
-    body.attachment = attachments.map(a => ({
-      name:    a.filename,
-      content: a.content, // base64
+    body.attachments = attachments.map(a => ({
+      filename: a.filename,
+      content:  a.content, // base64
     }))
   }
 
-  const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+  const res = await fetch('https://api.resend.com/emails', {
     method:  'POST',
     headers: {
-      'api-key':      apiKey ?? '',
-      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${apiKey}`,
+      'Content-Type':  'application/json',
     },
     body: JSON.stringify(body),
   })
 
   if (!res.ok) {
     const err = await res.text()
-    throw new Error(`Brevo API error: ${err}`)
+    throw new Error(`Resend API error: ${err}`)
   }
 }
