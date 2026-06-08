@@ -1,7 +1,8 @@
 'use client'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Menu, Bell, LogOut, ChevronDown, User } from 'lucide-react'
+import Link from 'next/link'
+import { Menu, Bell, LogOut, ChevronDown, User, Settings } from 'lucide-react'
 import { createClient } from '@/lib/supabase/browser'
 import { Profile } from '@/types/database'
 
@@ -65,6 +66,13 @@ export function Topbar({ profile, onMenuClick }: TopbarProps) {
                   <p className="text-xs text-gray-500">Signed in as</p>
                   <p className="text-sm font-medium text-gray-900 truncate">{profile.full_name}</p>
                 </div>
+                <Link href="/settings"
+                  className="flex items-center gap-2 w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                  onClick={() => setMenuOpen(false)}>
+                  <Settings size={15} />
+                  Account Settings
+                </Link>
+                <div className="border-t border-gray-100 my-1" />
                 <button
                   onClick={handleSignOut}
                   className="flex items-center gap-2 w-full px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"

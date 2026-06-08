@@ -54,7 +54,7 @@ export function InvoiceForm({ defaultValues, preselectedClientId, preselectedSal
       sale_id: defaultValues?.sale_id ?? preselectedSaleId ?? '',
       invoice_date: defaultValues?.invoice_date ?? new Date().toISOString().split('T')[0],
       due_date: defaultValues?.due_date ?? new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0],
-      vat_rate: (defaultValues?.vat_rate ?? 7.5).toString(),
+      vat_rate: (defaultValues?.vat_rate ?? 0).toString(),
       discount: (defaultValues?.discount ?? 0).toString(),
       status: defaultValues?.status ?? 'draft',
       notes: defaultValues?.notes ?? '',
@@ -66,9 +66,13 @@ export function InvoiceForm({ defaultValues, preselectedClientId, preselectedSal
 
   const { fields, append, remove } = useFieldArray({ control, name: 'items' })
 
-  const watchedItems = watch('items')
-  const watchedVat = watch('vat_rate')
+  const watchedItems    = watch('items')
+  const watchedVat      = watch('vat_rate')
   const watchedDiscount = watch('discount')
+  const watchedClientId = watch('client_id')
+
+  // Filter sales to only the selected client
+  const clientSales = sales.filter(s => !watchedClientId || s.client_id === watchedClientId)
 
   const parsedItems = watchedItems.map(i => ({ quantity: parseFloat(i.quantity) || 0, unit_price: parseFloat(i.unit_price) || 0 }))
   const totals = calculateInvoiceTotals(parsedItems, parseFloat(watchedVat) || 0, parseFloat(watchedDiscount) || 0)
@@ -133,7 +137,13 @@ export function InvoiceForm({ defaultValues, preselectedClientId, preselectedSal
           options={clients.map(c => ({ value: c.id, label: c.client_name }))} />
         <Select label="Linked Sale (optional)" {...register('sale_id')}
           placeholder="No sale linked"
-          options={sales.map(s => ({ value: s.id, label: `${(s.property as any)?.estate_name} — ${(s.property as any)?.plot_number}` }))} />
+          options={clientSales.map(s => {
+            const prop = s.property as any
+            const label = prop?.estate_name
+              ? `${prop.estate_name}${prop.plot_number ? ` — Plot ${prop.plot_number}` : ''}`
+              : `Sale ${s.id.slice(0, 8)}`
+            return { value: s.id, label }
+          })} />
         <Input label="Invoice Date" type="date" {...register('invoice_date')} error={errors.invoice_date?.message} required />
         <Input label="Due Date" type="date" {...register('due_date')} error={errors.due_date?.message} required />
         <Input label="VAT Rate (%)" type="number" step="0.1" {...register('vat_rate')} />

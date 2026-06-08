@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useState, useCallback } from 'react'
 import Link from 'next/link'
-import { Plus, FileText, Eye } from 'lucide-react'
+import { Plus, FileText, Eye, Trash2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/browser'
 import { Invoice } from '@/types/database'
 import { Button } from '@/components/ui/Button'
@@ -120,9 +120,17 @@ export default function InvoicesPage() {
                       <td className="px-4 py-3 font-semibold text-gray-900">{formatCurrency(total)}</td>
                       <td className="px-4 py-3"><Badge status={inv.status} /></td>
                       <td className="px-4 py-3">
-                        <Link href={`/invoices/${inv.id}`}>
-                          <button className="p-1.5 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded"><Eye size={15} /></button>
-                        </Link>
+                        <div className="flex items-center gap-1 justify-end">
+                          <Link href={`/invoices/${inv.id}`}>
+                            <button className="p-1.5 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded"><Eye size={15} /></button>
+                          </Link>
+                          <button onClick={async () => {
+                            if (!confirm('Delete this invoice?')) return
+                            await supabase.from('invoice_items').delete().eq('invoice_id', inv.id)
+                            await supabase.from('invoices').delete().eq('id', inv.id)
+                            fetchInvoices()
+                          }} className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded"><Trash2 size={15} /></button>
+                        </div>
                       </td>
                     </tr>
                   )

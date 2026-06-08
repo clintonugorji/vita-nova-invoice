@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useState, useCallback } from 'react'
 import Link from 'next/link'
-import { Plus, TrendingUp, Eye } from 'lucide-react'
+import { Plus, TrendingUp, Eye, Pencil, Trash2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/browser'
 import { Sale } from '@/types/database'
 import { Button } from '@/components/ui/Button'
@@ -11,9 +11,10 @@ import { SaleForm } from '@/components/sales/SaleForm'
 import { formatCurrency, formatDate } from '@/lib/utils'
 
 export default function SalesPage() {
-  const [sales, setSales] = useState<Sale[]>([])
-  const [loading, setLoading] = useState(true)
+  const [sales, setSales]       = useState<Sale[]>([])
+  const [loading, setLoading]   = useState(true)
   const [showModal, setShowModal] = useState(false)
+  const [editing, setEditing]   = useState<Sale | null>(null)
   const supabase = createClient()
 
   const fetchSales = useCallback(async () => {
@@ -36,7 +37,7 @@ export default function SalesPage() {
           <h1 className="text-2xl font-bold text-gray-900">Sales</h1>
           <p className="text-sm text-gray-500">{sales.length} total sales</p>
         </div>
-        <Button onClick={() => setShowModal(true)}><Plus size={16} /> New Sale</Button>
+        <Button onClick={() => { setEditing(null); setShowModal(true) }}><Plus size={16} /> New Sale</Button>
       </div>
 
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
@@ -72,9 +73,18 @@ export default function SalesPage() {
                       <td className="px-4 py-3 text-red-500 hidden md:table-cell">{formatCurrency(outstanding)}</td>
                       <td className="px-4 py-3 text-gray-400 hidden lg:table-cell">{formatDate(sale.purchase_date)}</td>
                       <td className="px-4 py-3">
-                        <Link href={`/sales/${sale.id}`}>
-                          <button className="p-1.5 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded"><Eye size={15} /></button>
-                        </Link>
+                        <div className="flex items-center gap-1 justify-end">
+                          <Link href={`/sales/${sale.id}`}>
+                            <button className="p-1.5 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded"><Eye size={15} /></button>
+                          </Link>
+                          <button onClick={() => { setEditing(sale); setShowModal(true) }}
+                            className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded"><Pencil size={15} /></button>
+                          <button onClick={async () => {
+                            if (!confirm('Delete this sale? Associated payments and receipts will also be deleted.')) return
+                            await supabase.from('sales').delete().eq('id', sale.id)
+                            fetchSales()
+                          }} className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded"><Trash2 size={15} /></button>
+                        </div>
                       </td>
                     </tr>
                   )
@@ -85,8 +95,8 @@ export default function SalesPage() {
         )}
       </div>
 
-      <Modal open={showModal} onClose={() => setShowModal(false)} title="New Sale">
-        <SaleForm onSuccess={() => { setShowModal(false); fetchSales() }} onCancel={() => setShowModal(false)} />
+      <Modal open={showModal} onClose={() => { setShowModal(false); setEditing(null) }} title={editing ? 'Edit Sale' : 'New Sale'}>
+        <SaleForm defaultValues={editing ?? undefined} onSuccess={() => { setShowModal(false); setEditing(null); fetchSales() }} onCancel={() => { setShowModal(false); setEditing(null) }} />
       </Modal>
     </div>
   )

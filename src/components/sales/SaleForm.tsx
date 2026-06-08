@@ -90,7 +90,7 @@ export function SaleForm({ defaultValues, onSuccess, onCancel }: SaleFormProps) 
       <Select label="Client" {...register('client_id')} error={errors.client_id?.message} required placeholder="Select client..."
         options={clients.map(c => ({ value: c.id, label: c.client_name }))} />
       <Select label="Property" {...register('property_id')} error={errors.property_id?.message} required placeholder="Select property..."
-        options={properties.map(p => ({ value: p.id, label: `${p.estate_name} — Plot ${p.plot_number}` }))} />
+        options={properties.map(p => ({ value: p.id, label: p.plot_number ? `${p.estate_name} — Plot ${p.plot_number}` : p.estate_name }))} />
       <Input label="Sale Price (₦)" type="number" step="0.01" {...register('sale_price')} error={errors.sale_price?.message} required />
       <Input label="Purchase Date" type="date" {...register('purchase_date')} error={errors.purchase_date?.message} required />
       <div className="flex gap-3 justify-end pt-2">

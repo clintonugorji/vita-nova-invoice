@@ -2,13 +2,14 @@
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, CreditCard, Plus, FileText, Download } from 'lucide-react'
+import { ArrowLeft, CreditCard, Plus, FileText, Download, Pencil, Trash2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/browser'
 import { Sale, Payment } from '@/types/database'
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
 import { PageLoader } from '@/components/ui/Spinner'
 import { PaymentForm } from '@/components/payments/PaymentForm'
+import { SaleForm } from '@/components/sales/SaleForm'
 import { formatCurrency, formatDate } from '@/lib/utils'
 
 export default function SaleDetailPage() {
@@ -17,7 +18,8 @@ export default function SaleDetailPage() {
   const [sale, setSale] = useState<Sale | null>(null)
   const [payments, setPayments] = useState<Payment[]>([])
   const [showPayment, setShowPayment] = useState(false)
-  const [loading, setLoading] = useState(true)
+  const [showEdit, setShowEdit]       = useState(false)
+  const [loading, setLoading]         = useState(true)
   const supabase = createClient()
 
   const load = async () => {
@@ -51,9 +53,17 @@ export default function SaleDetailPage() {
             {(sale.client as any)?.client_name} — {(sale.property as any)?.estate_name} Plot {(sale.property as any)?.plot_number}
           </p>
         </div>
-        <Link href={`/invoices/new?sale=${id}`}>
-          <Button variant="outline" size="sm"><FileText size={14} /> Create Invoice</Button>
-        </Link>
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" onClick={() => setShowEdit(true)}><Pencil size={14} /> Edit</Button>
+          <button onClick={async () => {
+            if (!confirm('Delete this sale record? This will also remove associated payments and receipts.')) return
+            await supabase.from('sales').delete().eq('id', id)
+            router.push('/sales')
+          }} className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg"><Trash2 size={16} /></button>
+          <Link href={`/invoices/new?sale=${id}`}>
+            <Button variant="outline" size="sm"><FileText size={14} /> Create Invoice</Button>
+          </Link>
+        </div>
       </div>
 
       {/* Payment Progress */}
@@ -114,6 +124,10 @@ export default function SaleDetailPage() {
 
       <Modal open={showPayment} onClose={() => setShowPayment(false)} title="Record Payment">
         <PaymentForm saleId={id} onSuccess={() => { setShowPayment(false); load() }} onCancel={() => setShowPayment(false)} />
+      </Modal>
+
+      <Modal open={showEdit} onClose={() => setShowEdit(false)} title="Edit Sale">
+        <SaleForm defaultValues={sale} onSuccess={() => { setShowEdit(false); load() }} onCancel={() => setShowEdit(false)} />
       </Modal>
     </div>
   )
