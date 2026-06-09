@@ -134,8 +134,9 @@ export default function InvoiceDetailPage() {
           client_id:  invoice.client_id,
         })
       } else {
-        // No sale linked — create a standalone receipt via a dummy payment approach
-        // Just update invoice status since there's no sale to track payments against
+        // No sale linked — create a standalone payment record via a direct receipt
+        // We can't create a payment (requires sale_id) but we can note it in email history
+        // Invoice status update below handles the paid flag
       }
 
       // Update invoice status

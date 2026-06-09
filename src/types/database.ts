@@ -78,6 +78,7 @@ export interface Invoice {
   discount: number
   status: InvoiceStatus
   notes: string | null
+  public_token: string | null
   created_at: string
   updated_at: string
   // joined

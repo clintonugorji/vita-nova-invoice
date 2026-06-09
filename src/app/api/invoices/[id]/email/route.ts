@@ -29,7 +29,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const { pdfBase64, pdfFilename } = body as { pdfBase64?: string; pdfFilename?: string }
 
   // Generate or reuse public token for client view link
-  let publicToken = (invoice as any).public_token as string | null
+  let publicToken = invoice.public_token as string | null
   if (!publicToken) {
     publicToken = randomUUID()
     await supabase.from('invoices').update({ public_token: publicToken }).eq('id', id)

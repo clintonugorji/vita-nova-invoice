@@ -81,6 +81,7 @@ export default function SalesPage() {
                             className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded"><Pencil size={15} /></button>
                           <button onClick={async () => {
                             if (!confirm('Delete this sale? Associated payments and receipts will also be deleted.')) return
+                            await supabase.from('properties').update({ status: 'available' }).eq('id', sale.property_id)
                             await supabase.from('sales').delete().eq('id', sale.id)
                             fetchSales()
                           }} className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded"><Trash2 size={15} /></button>

@@ -98,8 +98,8 @@ export function InvoiceForm({ defaultValues, preselectedClientId, preselectedSal
         sale_id: data.sale_id || null,
         invoice_date: data.invoice_date,
         due_date: data.due_date,
-        vat_rate: parseFloat(data.vat_rate),
-        discount: parseFloat(data.discount),
+        vat_rate: parseFloat(data.vat_rate) || 0,
+        discount: parseFloat(data.discount) || 0,
         status: data.status,
         notes: data.notes,
       }

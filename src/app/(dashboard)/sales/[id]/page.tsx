@@ -50,13 +50,17 @@ export default function SaleDetailPage() {
         <div className="flex-1">
           <h1 className="text-2xl font-bold text-gray-900">Sale Detail</h1>
           <p className="text-sm text-gray-500">
-            {(sale.client as any)?.client_name} — {(sale.property as any)?.estate_name} Plot {(sale.property as any)?.plot_number}
+            {(sale.client as any)?.client_name} — {(sale.property as any)?.estate_name}{(sale.property as any)?.plot_number ? ` Plot ${(sale.property as any).plot_number}` : ''}
           </p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={() => setShowEdit(true)}><Pencil size={14} /> Edit</Button>
           <button onClick={async () => {
             if (!confirm('Delete this sale record? This will also remove associated payments and receipts.')) return
+            // Restore property to available before deleting sale
+            if (sale?.property_id) {
+              await supabase.from('properties').update({ status: 'available' }).eq('id', (sale as any).property_id)
+            }
             await supabase.from('sales').delete().eq('id', id)
             router.push('/sales')
           }} className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg"><Trash2 size={16} /></button>
