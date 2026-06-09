@@ -1,16 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/server'
 
 // Process pending installment reminders.
-// Trigger this route via Vercel cron, or manually for now.
-// Requires header: x-cron-secret = CRON_SECRET env var
-export async function POST(req: NextRequest) {
-  const secret = req.headers.get('x-cron-secret')
-  if (!process.env.CRON_SECRET || secret !== process.env.CRON_SECRET) {
+// Called by Vercel Cron (GET + "Authorization: Bearer <CRON_SECRET>" header),
+// which Vercel injects automatically when CRON_SECRET env var is set.
+export async function GET(req: NextRequest) {
+  const auth = req.headers.get('authorization')
+  if (!process.env.CRON_SECRET || auth !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  const supabase = await createClient()
+  // Cron has no user session — use service-role client to bypass RLS
+  const supabase = await createAdminClient()
 
   const { data: reminders, error } = await supabase
     .from('installment_reminders')
