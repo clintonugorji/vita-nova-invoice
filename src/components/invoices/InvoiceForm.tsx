@@ -24,6 +24,7 @@ const schema = z.object({
   invoice_date: z.string().min(1, 'Date required'),
   due_date: z.string().min(1, 'Due date required'),
   vat_rate: z.string(),
+  discount_mode: z.string().optional(),
   discount: z.string(),
   status: z.enum(['draft', 'sent', 'paid', 'overdue']),
   notes: z.string().optional(),
@@ -55,6 +56,7 @@ export function InvoiceForm({ defaultValues, preselectedClientId, preselectedSal
       invoice_date: defaultValues?.invoice_date ?? new Date().toISOString().split('T')[0],
       due_date: defaultValues?.due_date ?? new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0],
       vat_rate: (defaultValues?.vat_rate ?? 0).toString(),
+      discount_mode: 'amount',
       discount: (defaultValues?.discount ?? 0).toString(),
       status: defaultValues?.status ?? 'draft',
       notes: defaultValues?.notes ?? '',
@@ -69,13 +71,19 @@ export function InvoiceForm({ defaultValues, preselectedClientId, preselectedSal
   const watchedItems    = watch('items')
   const watchedVat      = watch('vat_rate')
   const watchedDiscount = watch('discount')
+  const watchedDiscountMode = watch('discount_mode')
   const watchedClientId = watch('client_id')
 
   // Filter sales to only the selected client
   const clientSales = sales.filter(s => !watchedClientId || s.client_id === watchedClientId)
 
   const parsedItems = watchedItems.map(i => ({ quantity: parseFloat(i.quantity) || 0, unit_price: parseFloat(i.unit_price) || 0 }))
-  const totals = calculateInvoiceTotals(parsedItems, parseFloat(watchedVat) || 0, parseFloat(watchedDiscount) || 0)
+  const subtotalForDiscount = parsedItems.reduce((s, i) => s + i.quantity * i.unit_price, 0)
+  const discountValue = parseFloat(watchedDiscount) || 0
+  const discountAsAmount = watchedDiscountMode === 'percent'
+    ? Math.round((subtotalForDiscount * discountValue / 100) * 100) / 100
+    : discountValue
+  const totals = calculateInvoiceTotals(parsedItems, parseFloat(watchedVat) || 0, discountAsAmount)
 
   useEffect(() => {
     const load = async () => {
@@ -99,7 +107,7 @@ export function InvoiceForm({ defaultValues, preselectedClientId, preselectedSal
         invoice_date: data.invoice_date,
         due_date: data.due_date,
         vat_rate: parseFloat(data.vat_rate) || 0,
-        discount: parseFloat(data.discount) || 0,
+        discount: discountAsAmount,
         status: data.status,
         notes: data.notes,
       }
@@ -161,7 +169,19 @@ export function InvoiceForm({ defaultValues, preselectedClientId, preselectedSal
         <Input label="Invoice Date" type="date" {...register('invoice_date')} error={errors.invoice_date?.message} required />
         <Input label="Due Date" type="date" {...register('due_date')} error={errors.due_date?.message} required />
         <Input label="VAT Rate (%)" type="number" step="0.1" {...register('vat_rate')} />
-        <Input label="Discount (₦)" type="number" step="0.01" {...register('discount')} />
+        <div className="grid grid-cols-3 gap-2">
+          <Select label="Discount" {...register('discount_mode')} options={[
+            { value: 'amount', label: '₦' },
+            { value: 'percent', label: '%' },
+          ]} />
+          <div className="col-span-2">
+            <Input
+              label={watchedDiscountMode === 'percent' ? 'Value (%)' : 'Value (₦)'}
+              type="number" step="0.01" min="0"
+              {...register('discount')}
+            />
+          </div>
+        </div>
         <Select label="Status" {...register('status')} options={[
           { value: 'draft', label: 'Draft' },
           { value: 'sent', label: 'Sent' },
@@ -211,7 +231,7 @@ export function InvoiceForm({ defaultValues, preselectedClientId, preselectedSal
       {/* Totals */}
       <div className="bg-gray-50 rounded-lg p-4 space-y-2 text-sm">
         <div className="flex justify-between text-gray-600"><span>Subtotal</span><span>{formatCurrency(totals.subtotal)}</span></div>
-        {totals.discountAmount > 0 && <div className="flex justify-between text-gray-600"><span>Discount</span><span>-{formatCurrency(totals.discountAmount)}</span></div>}
+        {totals.discountAmount > 0 && <div className="flex justify-between text-gray-600"><span>Discount{watchedDiscountMode === 'percent' ? ` (${discountValue}%)` : ''}</span><span>-{formatCurrency(totals.discountAmount)}</span></div>}
         <div className="flex justify-between text-gray-600"><span>VAT ({watchedVat}%)</span><span>{formatCurrency(totals.vatAmount)}</span></div>
         <div className="flex justify-between font-bold text-gray-900 border-t border-gray-200 pt-2"><span>Total Due</span><span className="text-lg">{formatCurrency(totals.total)}</span></div>
       </div>
