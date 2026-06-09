@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import {
   Users, Building2, TrendingUp, DollarSign,
-  FileText, AlertTriangle, CreditCard, Bell,
+  FileText, AlertTriangle, CreditCard, Bell, Calendar,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/browser'
 import { StatCard } from '@/components/dashboard/StatCard'
@@ -11,7 +11,7 @@ import { RevenueChart } from '@/components/dashboard/RevenueChart'
 import { BreakdownDrawer, BreakdownType } from '@/components/dashboard/BreakdownDrawer'
 import { PageLoader } from '@/components/ui/Spinner'
 import { formatCurrency, formatDate } from '@/lib/utils'
-import { DashboardStats, MonthlyData, Payment, Invoice } from '@/types/database'
+import { DashboardStats, MonthlyData, Payment, Invoice, PaymentSchedule } from '@/types/database'
 
 export default function DashboardPage() {
   const [stats, setStats] = useState<DashboardStats | null>(null)
@@ -19,6 +19,8 @@ export default function DashboardPage() {
   const [recentPayments, setRecentPayments] = useState<Payment[]>([])
   const [overdueInvoices, setOverdueInvoices] = useState<Invoice[]>([])
   const [totalPaymentsCount, setTotalPaymentsCount] = useState(0)
+  const [dueSoon, setDueSoon] = useState<(PaymentSchedule & { sale?: any })[]>([])
+  const [overdueInstallments, setOverdueInstallments] = useState<(PaymentSchedule & { sale?: any })[]>([])
   const [loading, setLoading] = useState(true)
   const [breakdown, setBreakdown] = useState<BreakdownType | null>(null)
   const supabase = createClient()
@@ -91,6 +93,29 @@ export default function DashboardPage() {
 
       setOverdueInvoices((overdueData ?? []) as Invoice[])
       setRecentPayments((recentPay ?? []) as Payment[])
+
+      // Installment widgets — due in next 7 days + overdue
+      const today = new Date().toISOString().split('T')[0]
+      const in7 = new Date(); in7.setDate(in7.getDate() + 7)
+      const in7Str = in7.toISOString().split('T')[0]
+
+      const [{ data: dueSoonData }, { data: overdueInstData }] = await Promise.all([
+        supabase.from('payment_schedules')
+          .select('*, sale:sales(client:clients(client_name), property:properties(estate_name, plot_number))')
+          .in('status', ['pending', 'partial'])
+          .gte('due_date', today)
+          .lte('due_date', in7Str)
+          .order('due_date')
+          .limit(10),
+        supabase.from('payment_schedules')
+          .select('*, sale:sales(client:clients(client_name), property:properties(estate_name, plot_number))')
+          .eq('status', 'overdue')
+          .order('due_date')
+          .limit(10),
+      ])
+      setDueSoon((dueSoonData ?? []) as any)
+      setOverdueInstallments((overdueInstData ?? []) as any)
+
       setLoading(false)
     }
     load()
@@ -161,6 +186,63 @@ export default function DashboardPage() {
               Review and follow up with clients.{' '}
               <button onClick={() => setBreakdown('overdue')} className="underline font-medium">View invoices →</button>
             </p>
+          </div>
+        </div>
+      )}
+
+      {/* Installment Widgets */}
+      {(dueSoon.length > 0 || overdueInstallments.length > 0) && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {/* Due This Week */}
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm">
+            <div className="flex items-center gap-2 px-5 py-4 border-b border-gray-100">
+              <Calendar size={16} className="text-amber-600" />
+              <h3 className="font-semibold text-gray-900">Installments Due (Next 7 Days)</h3>
+              <span className="ml-auto text-xs bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full font-medium">{dueSoon.length}</span>
+            </div>
+            {dueSoon.length === 0 ? (
+              <p className="text-sm text-gray-400 px-5 py-6 text-center">Nothing due this week</p>
+            ) : (
+              <div className="divide-y divide-gray-50">
+                {dueSoon.map(s => (
+                  <Link key={s.id} href={`/sales/${s.sale_id}`} className="flex items-center justify-between px-5 py-3 hover:bg-gray-50">
+                    <div>
+                      <p className="text-sm font-medium text-gray-900">{s.sale?.client?.client_name ?? '—'}</p>
+                      <p className="text-xs text-gray-400">
+                        Inst. {s.installment_number} · {s.sale?.property?.estate_name} · Due {formatDate(s.due_date)}
+                      </p>
+                    </div>
+                    <p className="text-sm font-semibold text-gray-900">{formatCurrency(Number(s.amount) - Number(s.paid_amount))}</p>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Overdue */}
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm">
+            <div className="flex items-center gap-2 px-5 py-4 border-b border-gray-100">
+              <AlertTriangle size={16} className="text-red-600" />
+              <h3 className="font-semibold text-gray-900">Overdue Installments</h3>
+              <span className="ml-auto text-xs bg-red-50 text-red-700 px-2 py-0.5 rounded-full font-medium">{overdueInstallments.length}</span>
+            </div>
+            {overdueInstallments.length === 0 ? (
+              <p className="text-sm text-gray-400 px-5 py-6 text-center">No overdue installments</p>
+            ) : (
+              <div className="divide-y divide-gray-50">
+                {overdueInstallments.map(s => (
+                  <Link key={s.id} href={`/sales/${s.sale_id}`} className="flex items-center justify-between px-5 py-3 hover:bg-red-50">
+                    <div>
+                      <p className="text-sm font-medium text-gray-900">{s.sale?.client?.client_name ?? '—'}</p>
+                      <p className="text-xs text-red-500">
+                        Inst. {s.installment_number} · Was due {formatDate(s.due_date)}
+                      </p>
+                    </div>
+                    <p className="text-sm font-semibold text-red-600">{formatCurrency(Number(s.amount) - Number(s.paid_amount))}</p>
+                  </Link>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}
