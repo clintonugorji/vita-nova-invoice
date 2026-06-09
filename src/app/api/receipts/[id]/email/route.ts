@@ -4,8 +4,8 @@ import { sendEmail } from '@/lib/mailer'
 import { rateLimit } from '@/lib/rate-limit'
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  if (!process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD) {
-    return NextResponse.json({ error: 'Email not configured. Set GMAIL_USER and GMAIL_APP_PASSWORD.' }, { status: 501 })
+  if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
+    return NextResponse.json({ error: 'Email not configured. Set SMTP_USER and SMTP_PASS.' }, { status: 501 })
   }
 
   const { id } = await params

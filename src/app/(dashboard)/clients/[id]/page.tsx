@@ -12,6 +12,7 @@ import { Modal } from '@/components/ui/Modal'
 import { ClientForm } from '@/components/clients/ClientForm'
 import { PageLoader } from '@/components/ui/Spinner'
 import { formatCurrency, formatDate } from '@/lib/utils'
+import { getPassportUrl } from '@/lib/storage'
 
 export default function ClientProfilePage() {
   const { id } = useParams<{ id: string }>()
@@ -21,7 +22,16 @@ export default function ClientProfilePage() {
   const [invoices, setInvoices] = useState<Invoice[]>([])
   const [showEdit, setShowEdit] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [passportSignedUrl, setPassportSignedUrl] = useState<string | null>(null)
   const supabase = createSupabaseClient()
+
+  useEffect(() => {
+    if (client?.passport_url) {
+      getPassportUrl(client.passport_url).then(setPassportSignedUrl)
+    } else {
+      setPassportSignedUrl(null)
+    }
+  }, [client?.passport_url])
 
   const load = async () => {
     const [{ data: c }, { data: s }, { data: inv }] = await Promise.all([
@@ -56,8 +66,8 @@ export default function ClientProfilePage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Profile Card */}
         <Card className="flex flex-col items-center text-center">
-          {client.passport_url
-            ? <img src={client.passport_url} alt="Passport" className="w-24 h-24 rounded-full object-cover mb-4" />
+          {passportSignedUrl
+            ? <img src={passportSignedUrl} alt="Passport" className="w-24 h-24 rounded-full object-cover mb-4" />
             : <div className="w-24 h-24 rounded-full bg-amber-100 flex items-center justify-center text-amber-700 text-3xl font-bold mb-4">{client.client_name.charAt(0)}</div>
           }
           <h2 className="font-semibold text-gray-900 text-lg">{client.client_name}</h2>

@@ -1,7 +1,7 @@
 import nodemailer from 'nodemailer'
 
 export const FROM_NAME    = process.env.EMAIL_FROM_NAME    ?? 'Vita Nova Group'
-export const FROM_ADDRESS = process.env.EMAIL_FROM_ADDRESS ?? process.env.GMAIL_USER ?? ''
+export const FROM_ADDRESS = process.env.EMAIL_FROM_ADDRESS ?? process.env.SMTP_USER ?? ''
 
 export async function sendEmail({
   to,
@@ -14,16 +14,19 @@ export async function sendEmail({
   html: string
   attachments?: { filename: string; content: string }[]
 }) {
-  const user = process.env.GMAIL_USER
-  const pass = process.env.GMAIL_APP_PASSWORD
+  const host = process.env.SMTP_HOST ?? 'smtp-mail.outlook.com'
+  const port = Number(process.env.SMTP_PORT ?? 587)
+  const user = process.env.SMTP_USER
+  const pass = process.env.SMTP_PASS
 
-  if (!user || !pass) throw new Error('Email not configured. Set GMAIL_USER and GMAIL_APP_PASSWORD.')
+  if (!user || !pass) throw new Error('Email not configured. Set SMTP_USER and SMTP_PASS.')
 
   const transporter = nodemailer.createTransport({
-    host:   'smtp.gmail.com',
-    port:   465,
-    secure: true,
-    auth:   { user, pass },
+    host,
+    port,
+    secure: port === 465,
+    auth: { user, pass },
+    tls: { ciphers: 'SSLv3' },
   })
 
   await transporter.sendMail({

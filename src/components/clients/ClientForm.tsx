@@ -2,13 +2,14 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/browser'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { TextArea } from '@/components/ui/TextArea'
 import { Client } from '@/types/database'
-import { Upload } from 'lucide-react'
+import { Upload, RefreshCw, Trash2 } from 'lucide-react'
+import { getPassportUrl } from '@/lib/storage'
 
 const schema = z.object({
   client_name: z.string().min(2, 'Name is required'),
@@ -30,9 +31,21 @@ interface ClientFormProps {
 export function ClientForm({ defaultValues, onSuccess, onCancel }: ClientFormProps) {
   const [loading, setLoading] = useState(false)
   const [passportFile, setPassportFile] = useState<File | null>(null)
-  const [passportPreview, setPassportPreview] = useState<string>(defaultValues?.passport_url ?? '')
+  const [passportPreview, setPassportPreview] = useState<string>('')
+  const [passportRemoved, setPassportRemoved] = useState(false)
   const [error, setError] = useState('')
   const supabase = createClient()
+
+  // Resolve existing passport (might be a storage path or legacy public URL) to a viewable URL
+  useEffect(() => {
+    let cancelled = false
+    if (defaultValues?.passport_url) {
+      getPassportUrl(defaultValues.passport_url).then(url => {
+        if (!cancelled && url) setPassportPreview(url)
+      })
+    }
+    return () => { cancelled = true }
+  }, [defaultValues?.passport_url])
 
   const { register, handleSubmit, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(schema),
@@ -62,6 +75,13 @@ export function ClientForm({ defaultValues, onSuccess, onCancel }: ClientFormPro
     setError('')
     setPassportFile(file)
     setPassportPreview(URL.createObjectURL(file))
+    setPassportRemoved(false)
+  }
+
+  const handleRemovePassport = () => {
+    setPassportFile(null)
+    setPassportPreview('')
+    setPassportRemoved(true)
   }
 
   const onSubmit = async (data: FormData) => {
@@ -69,7 +89,7 @@ export function ClientForm({ defaultValues, onSuccess, onCancel }: ClientFormPro
     setError('')
     try {
       // Store the storage *path* not the URL — generate signed URL at view time
-      let passport_url = defaultValues?.passport_url ?? null
+      let passport_url: string | null = defaultValues?.passport_url ?? null
 
       if (passportFile) {
         const ext = passportFile.name.split('.').pop()?.toLowerCase()
@@ -78,6 +98,8 @@ export function ClientForm({ defaultValues, onSuccess, onCancel }: ClientFormPro
         if (uploadErr) throw uploadErr
         // Store the storage path; we generate signed URLs only on display
         passport_url = path
+      } else if (passportRemoved) {
+        passport_url = null
       }
 
       const payload = { ...data, passport_url }
@@ -118,11 +140,21 @@ export function ClientForm({ defaultValues, onSuccess, onCancel }: ClientFormPro
         </div>
         <div>
           <p className="text-sm font-medium text-gray-700 mb-1">Passport Photo</p>
-          <label className="cursor-pointer inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50">
-            <Upload size={13} />
-            Upload Photo
-            <input type="file" accept="image/*" onChange={handlePassportChange} className="hidden" />
-          </label>
+          <div className="flex items-center gap-2 flex-wrap">
+            <label className="cursor-pointer inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50">
+              {passportPreview ? <RefreshCw size={13} /> : <Upload size={13} />}
+              {passportPreview ? 'Change Photo' : 'Upload Photo'}
+              <input type="file" accept="image/*" onChange={handlePassportChange} className="hidden" />
+            </label>
+            {passportPreview && (
+              <button type="button" onClick={handleRemovePassport}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-red-200 text-red-600 hover:bg-red-50">
+                <Trash2 size={13} />
+                Remove
+              </button>
+            )}
+          </div>
+          <p className="text-xs text-gray-400 mt-1">JPG or PNG, max 5MB</p>
         </div>
       </div>
 
