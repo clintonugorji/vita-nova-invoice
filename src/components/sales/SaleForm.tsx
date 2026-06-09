@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useMemo } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -8,17 +8,21 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Client, Property, Sale } from '@/types/database'
+import { formatCurrency } from '@/lib/utils'
 
 const schema = z.object({
   client_id: z.string().min(1, 'Client is required'),
   property_id: z.string().min(1, 'Property is required'),
-  sale_price: z.string().min(1, 'Sale price is required'),
+  list_price: z.string().min(1, 'Price is required'),
+  discount_mode: z.string().optional(),
+  discount_value: z.string().optional(),
   purchase_date: z.string().min(1, 'Date is required'),
   enable_schedule: z.boolean().optional(),
   num_installments: z.string().optional(),
   frequency: z.string().optional(),
   start_date: z.string().optional(),
-  down_payment: z.string().optional(),
+  down_payment_mode: z.string().optional(),
+  down_payment_value: z.string().optional(),
 })
 
 type FormData = z.infer<typeof schema>
@@ -53,30 +57,61 @@ export function SaleForm({ defaultValues, onSuccess, onCancel }: SaleFormProps) 
     defaultValues: {
       client_id: defaultValues?.client_id ?? '',
       property_id: defaultValues?.property_id ?? '',
-      sale_price: defaultValues?.sale_price?.toString() ?? '',
+      list_price: defaultValues?.sale_price?.toString() ?? '',
+      discount_mode: 'amount',
+      discount_value: '',
       purchase_date: defaultValues?.purchase_date ?? new Date().toISOString().split('T')[0],
       enable_schedule: false,
       num_installments: '6',
       frequency: 'monthly',
       start_date: new Date().toISOString().split('T')[0],
-      down_payment: '',
+      down_payment_mode: 'percent',
+      down_payment_value: '',
     },
   })
 
   const enableSchedule = watch('enable_schedule')
-
   const selectedPropertyId = watch('property_id')
+  const listPrice = parseFloat(watch('list_price') || '0') || 0
+  const discountMode = watch('discount_mode')
+  const discountValue = parseFloat(watch('discount_value') || '0') || 0
+  const numInstallments = parseInt(watch('num_installments') || '0') || 0
+  const downMode = watch('down_payment_mode')
+  const downValue = parseFloat(watch('down_payment_value') || '0') || 0
+
   useEffect(() => {
     const prop = properties.find(p => p.id === selectedPropertyId)
-    if (prop) setValue('sale_price', prop.selling_price.toString())
+    if (prop) setValue('list_price', prop.selling_price.toString())
   }, [selectedPropertyId, properties, setValue])
+
+  // Live computed breakdown
+  const calc = useMemo(() => {
+    const discountAmount = discountMode === 'percent'
+      ? Math.round((listPrice * discountValue / 100) * 100) / 100
+      : discountValue
+    const finalPrice = Math.max(0, listPrice - discountAmount)
+    const downPaymentAmount = downMode === 'percent'
+      ? Math.round((finalPrice * downValue / 100) * 100) / 100
+      : downValue
+    const balance = Math.max(0, finalPrice - downPaymentAmount)
+    const perInstallment = numInstallments > 0 ? balance / numInstallments : 0
+    return { discountAmount, finalPrice, downPaymentAmount, balance, perInstallment }
+  }, [listPrice, discountMode, discountValue, downMode, downValue, numInstallments])
 
   const onSubmit = async (data: FormData) => {
     setLoading(true)
     setError('')
     try {
-      const { enable_schedule, num_installments, frequency, start_date, down_payment, ...saleData } = data
-      const payload = { ...saleData, sale_price: parseFloat(saleData.sale_price) }
+      if (calc.finalPrice <= 0) throw new Error('Final price must be greater than 0')
+      if (calc.downPaymentAmount > calc.finalPrice) throw new Error('Down payment cannot exceed final price')
+
+      const payload = {
+        client_id: data.client_id,
+        property_id: data.property_id,
+        sale_price: calc.finalPrice,
+        purchase_date: data.purchase_date,
+      }
+
       let result
       if (defaultValues?.id) {
         const { data: updated, error } = await supabase.from('sales').update(payload).eq('id', defaultValues.id).select().single()
@@ -85,17 +120,15 @@ export function SaleForm({ defaultValues, onSuccess, onCancel }: SaleFormProps) 
       } else {
         const { data: created, error } = await supabase.from('sales').insert(payload).select().single()
         if (error) throw error
-        // Mark property as sold
         await supabase.from('properties').update({ status: 'sold' }).eq('id', data.property_id)
 
-        // Generate payment schedule if enabled
-        if (enable_schedule && num_installments && frequency && start_date) {
+        if (data.enable_schedule && numInstallments > 0 && data.frequency && data.start_date) {
           const { error: schedErr } = await supabase.rpc('generate_payment_schedule', {
             p_sale_id: created.id,
-            p_num_installments: parseInt(num_installments),
-            p_frequency: frequency,
-            p_start_date: start_date,
-            p_down_payment: down_payment ? parseFloat(down_payment) : 0,
+            p_num_installments: numInstallments,
+            p_frequency: data.frequency,
+            p_start_date: data.start_date,
+            p_down_payment: calc.downPaymentAmount,
           })
           if (schedErr) console.error('Schedule generation failed:', schedErr.message)
         }
@@ -116,7 +149,32 @@ export function SaleForm({ defaultValues, onSuccess, onCancel }: SaleFormProps) 
         options={clients.map(c => ({ value: c.id, label: c.client_name }))} />
       <Select label="Property" {...register('property_id')} error={errors.property_id?.message} required placeholder="Select property..."
         options={properties.map(p => ({ value: p.id, label: p.plot_number ? `${p.estate_name} — Plot ${p.plot_number}` : p.estate_name }))} />
-      <Input label="Sale Price (₦)" type="number" step="0.01" {...register('sale_price')} error={errors.sale_price?.message} required />
+
+      <Input label="List Price (₦)" type="number" step="0.01" {...register('list_price')} error={errors.list_price?.message} required />
+
+      {/* Discount */}
+      <div className="grid grid-cols-3 gap-3">
+        <Select label="Discount Type" {...register('discount_mode')} options={[
+          { value: 'amount', label: '₦ Amount' },
+          { value: 'percent', label: '% Percent' },
+        ]} />
+        <div className="col-span-2">
+          <Input
+            label={discountMode === 'percent' ? 'Discount (%)' : 'Discount (₦)'}
+            type="number" step="0.01" min="0"
+            {...register('discount_value')} placeholder="0"
+          />
+        </div>
+      </div>
+
+      {/* Final Price Display */}
+      {listPrice > 0 && (
+        <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 flex items-center justify-between">
+          <span className="text-sm font-medium text-amber-900">Final Sale Price</span>
+          <span className="text-lg font-bold text-amber-900">{formatCurrency(calc.finalPrice)}</span>
+        </div>
+      )}
+
       <Input label="Purchase Date" type="date" {...register('purchase_date')} error={errors.purchase_date?.message} required />
 
       {!defaultValues?.id && (
@@ -125,17 +183,68 @@ export function SaleForm({ defaultValues, onSuccess, onCancel }: SaleFormProps) 
             <input type="checkbox" {...register('enable_schedule')} className="rounded border-gray-300" />
             Set up installment plan
           </label>
+
           {enableSchedule && (
-            <div className="grid grid-cols-2 gap-3 pl-6">
-              <Input label="Down Payment (₦)" type="number" step="0.01" {...register('down_payment')} placeholder="Optional" />
-              <Input label="Number of Installments" type="number" min="1" {...register('num_installments')} required />
-              <Select label="Frequency" {...register('frequency')} options={[
-                { value: 'monthly', label: 'Monthly' },
-                { value: 'quarterly', label: 'Quarterly' },
-                { value: 'biannual', label: 'Every 6 months' },
-                { value: 'annual', label: 'Annual' },
-              ]} />
-              <Input label="First Due Date" type="date" {...register('start_date')} required />
+            <div className="space-y-3 pl-6">
+              {/* Down Payment */}
+              <div className="grid grid-cols-3 gap-3">
+                <Select label="Down Payment Type" {...register('down_payment_mode')} options={[
+                  { value: 'percent', label: '% Percent' },
+                  { value: 'amount', label: '₦ Amount' },
+                ]} />
+                <div className="col-span-2">
+                  <Input
+                    label={downMode === 'percent' ? 'Down Payment (%)' : 'Down Payment (₦)'}
+                    type="number" step="0.01" min="0"
+                    {...register('down_payment_value')} placeholder="e.g. 30"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <Input label="Number of Installments" type="number" min="1" {...register('num_installments')} required />
+                <Select label="Frequency" {...register('frequency')} options={[
+                  { value: 'monthly', label: 'Monthly' },
+                  { value: 'quarterly', label: 'Quarterly' },
+                  { value: 'biannual', label: 'Every 6 months' },
+                  { value: 'annual', label: 'Annual' },
+                ]} />
+                <Input label="First Due Date" type="date" {...register('start_date')} required />
+              </div>
+
+              {/* Breakdown */}
+              {listPrice > 0 && (
+                <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 space-y-2 text-sm">
+                  <div className="flex justify-between text-gray-600">
+                    <span>List Price</span>
+                    <span>{formatCurrency(listPrice)}</span>
+                  </div>
+                  {calc.discountAmount > 0 && (
+                    <div className="flex justify-between text-red-600">
+                      <span>Discount{discountMode === 'percent' ? ` (${discountValue}%)` : ''}</span>
+                      <span>− {formatCurrency(calc.discountAmount)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between font-semibold text-gray-900 border-t border-gray-200 pt-2">
+                    <span>Final Price</span>
+                    <span>{formatCurrency(calc.finalPrice)}</span>
+                  </div>
+                  {calc.downPaymentAmount > 0 && (
+                    <div className="flex justify-between text-gray-600">
+                      <span>Down Payment{downMode === 'percent' ? ` (${downValue}%)` : ''}</span>
+                      <span>− {formatCurrency(calc.downPaymentAmount)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between text-gray-900 border-t border-gray-200 pt-2">
+                    <span>Balance ({numInstallments} installments)</span>
+                    <span>{formatCurrency(calc.balance)}</span>
+                  </div>
+                  <div className="flex justify-between font-bold text-amber-700 bg-amber-50 -mx-4 -mb-4 px-4 py-2 mt-2 rounded-b-lg">
+                    <span>Per Installment</span>
+                    <span>{formatCurrency(calc.perInstallment)}</span>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>
