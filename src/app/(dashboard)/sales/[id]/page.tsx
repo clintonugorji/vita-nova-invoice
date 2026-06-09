@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { ArrowLeft, CreditCard, Plus, FileText, Download, Pencil, Trash2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/browser'
 import { Sale, Payment, PaymentSchedule } from '@/types/database'
-import { Calendar } from 'lucide-react'
+import { Calendar, FilePlus } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
@@ -45,6 +45,33 @@ export default function SaleDetailPage() {
   const totalPaid = payments.reduce((s, p) => s + Number(p.amount), 0)
   const outstanding = Number(sale.sale_price) - totalPaid
   const pct = Math.min(100, (totalPaid / Number(sale.sale_price)) * 100)
+
+  const generateInstallmentInvoice = async (s: PaymentSchedule) => {
+    const amount = Number(s.amount) - Number(s.paid_amount)
+    const label = s.installment_number === 0 ? 'Down Payment' : `Installment ${s.installment_number}`
+    if (!confirm(`Create invoice for ${label} (${formatCurrency(amount)})?`)) return
+    const { data: invoice, error } = await supabase.from('invoices').insert({
+      client_id: sale.client_id,
+      sale_id: id,
+      invoice_date: new Date().toISOString().split('T')[0],
+      due_date: s.due_date,
+      vat_rate: 0,
+      discount: 0,
+      status: 'draft',
+      notes: `Auto-generated for ${label}`,
+    }).select().single()
+    if (error) { alert(error.message); return }
+    const propLabel = (sale.property as any)?.estate_name
+      ? `${label} — ${(sale.property as any).estate_name}${(sale.property as any).plot_number ? ` Plot ${(sale.property as any).plot_number}` : ''}`
+      : label
+    await supabase.from('invoice_items').insert({
+      invoice_id: invoice.id,
+      description: propLabel,
+      quantity: 1,
+      unit_price: amount,
+    })
+    router.push(`/invoices/${invoice.id}`)
+  }
 
   return (
     <div className="max-w-3xl space-y-6">
@@ -133,14 +160,25 @@ export default function SaleDetailPage() {
                       <p className="text-xs text-gray-400">Due {formatDate(s.due_date)}</p>
                     </div>
                   </div>
-                  <div className="text-right">
-                    <p className="text-sm font-semibold text-gray-900">{formatCurrency(s.amount)}</p>
-                    <div className="flex items-center gap-2 justify-end mt-0.5">
-                      {Number(s.paid_amount) > 0 && Number(s.paid_amount) < Number(s.amount) && (
-                        <span className="text-xs text-gray-500">Paid {formatCurrency(s.paid_amount)}</span>
-                      )}
-                      <Badge status={s.status} />
+                  <div className="flex items-center gap-3">
+                    <div className="text-right">
+                      <p className="text-sm font-semibold text-gray-900">{formatCurrency(s.amount)}</p>
+                      <div className="flex items-center gap-2 justify-end mt-0.5">
+                        {Number(s.paid_amount) > 0 && Number(s.paid_amount) < Number(s.amount) && (
+                          <span className="text-xs text-gray-500">Paid {formatCurrency(s.paid_amount)}</span>
+                        )}
+                        <Badge status={s.status} />
+                      </div>
                     </div>
+                    {!isPaid && (
+                      <button
+                        onClick={() => generateInstallmentInvoice(s)}
+                        className="p-1.5 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded"
+                        title="Generate invoice for this installment"
+                      >
+                        <FilePlus size={15} />
+                      </button>
+                    )}
                   </div>
                 </div>
               )

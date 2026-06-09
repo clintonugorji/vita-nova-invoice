@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useState } from 'react'
-import { Receipt, Download, Send, MessageCircle } from 'lucide-react'
+import { Receipt, Download, Send, MessageCircle, Link2, Check } from 'lucide-react'
 import { createClient } from '@/lib/supabase/browser'
 import { PageLoader } from '@/components/ui/Spinner'
 import { Button } from '@/components/ui/Button'
@@ -12,13 +12,14 @@ export default function ReceiptsPage() {
   const [search, setSearch]       = useState('')
   const [sending, setSending]     = useState<string | null>(null)
   const [sendingWA, setSendingWA] = useState<string | null>(null)
+  const [copied, setCopied]       = useState<string | null>(null)
   const supabase = createClient()
 
   useEffect(() => {
     const load = async () => {
       const { data } = await supabase
         .from('receipts')
-        .select('*, client:clients(client_name, email, phone), payment:payments(amount, payment_date, payment_method, reference_number, sale:sales(sale_price, property:properties(estate_name, plot_number)))')
+        .select('*, public_token, client:clients(client_name, email, phone), payment:payments(amount, payment_date, payment_method, reference_number, sale_id, sale:sales(sale_price, property:properties(estate_name, plot_number, plot_size)))')
         .order('created_at', { ascending: false })
       setReceipts(data ?? [])
       setLoading(false)
@@ -26,11 +27,33 @@ export default function ReceiptsPage() {
     load()
   }, []) // eslint-disable-line
 
-  const downloadPDF = async (receipt: any) => {
-    const { generateReceiptPDF } = await import('@/components/pdf/generateReceiptPDF')
+  const buildReceiptPayload = async (receipt: any) => {
     const payment = receipt.payment
     const sale = payment?.sale
-    await generateReceiptPDF({
+    const saleId = payment?.sale_id
+
+    let total_paid: number | undefined
+    let outstanding: number | undefined
+    let next_installment_number: number | undefined
+    let next_installment_amount: number | undefined
+    let next_installment_due: string | undefined
+
+    if (saleId) {
+      const [{ data: pays }, { data: nextInst }] = await Promise.all([
+        supabase.from('payments').select('amount').eq('sale_id', saleId),
+        supabase.from('payment_schedules').select('installment_number, amount, paid_amount, due_date').eq('sale_id', saleId).neq('status', 'paid').order('installment_number').limit(1),
+      ])
+      total_paid = (pays ?? []).reduce((s, p) => s + Number(p.amount), 0)
+      if (sale?.sale_price) outstanding = Math.max(0, Number(sale.sale_price) - total_paid)
+      if (nextInst && nextInst.length > 0) {
+        const n = nextInst[0]
+        next_installment_number = n.installment_number
+        next_installment_amount = Number(n.amount) - Number(n.paid_amount)
+        next_installment_due = n.due_date
+      }
+    }
+
+    return {
       receipt_number: receipt.receipt_number,
       payment_date: payment?.payment_date ?? '',
       amount: Number(payment?.amount ?? 0),
@@ -41,8 +64,32 @@ export default function ReceiptsPage() {
       client_phone: receipt.client?.phone,
       property_name: sale?.property?.estate_name,
       plot_number: sale?.property?.plot_number,
+      plot_size: sale?.property?.plot_size,
       sale_price: sale?.sale_price ? Number(sale.sale_price) : undefined,
-    })
+      total_paid,
+      outstanding,
+      next_installment_number,
+      next_installment_amount,
+      next_installment_due,
+    }
+  }
+
+  const downloadPDF = async (receipt: any) => {
+    const { generateReceiptPDF } = await import('@/components/pdf/generateReceiptPDF')
+    const payload = await buildReceiptPayload(receipt)
+    await generateReceiptPDF(payload)
+  }
+
+  const copyViewLink = async (r: any) => {
+    if (!r.public_token) { alert('No public link available. Run migration 011 first.'); return }
+    const url = `${window.location.origin}/view/receipt/${r.public_token}`
+    try {
+      await navigator.clipboard.writeText(url)
+      setCopied(r.id)
+      setTimeout(() => setCopied(null), 2000)
+    } catch {
+      window.open(url, '_blank')
+    }
   }
 
   const sendWhatsApp = async (r: any) => {
@@ -67,21 +114,8 @@ export default function ReceiptsPage() {
 
       if (receipt) {
         const { generateReceiptPDF } = await import('@/components/pdf/generateReceiptPDF')
-        const payment = receipt.payment
-        const sale = payment?.sale
-        const result = await generateReceiptPDF({
-          receipt_number:   receipt.receipt_number,
-          payment_date:     payment?.payment_date ?? '',
-          amount:           Number(payment?.amount ?? 0),
-          payment_method:   payment?.payment_method,
-          reference_number: payment?.reference_number,
-          client_name:      receipt.client?.client_name ?? '',
-          client_email:     receipt.client?.email,
-          client_phone:     receipt.client?.phone,
-          property_name:    sale?.property?.estate_name,
-          plot_number:      sale?.property?.plot_number,
-          sale_price:       sale?.sale_price ? Number(sale.sale_price) : undefined,
-        }, { returnBase64: true })
+        const payload = await buildReceiptPayload(receipt)
+        const result = await generateReceiptPDF(payload, { returnBase64: true })
         pdfBase64 = result as string
         pdfFilename = `${receipt.receipt_number}.pdf`
       }
@@ -159,6 +193,9 @@ export default function ReceiptsPage() {
                       <div className="flex gap-1">
                         <button onClick={() => downloadPDF(r)} className="p-1.5 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded" title="Download PDF">
                           <Download size={15} />
+                        </button>
+                        <button onClick={() => copyViewLink(r)} className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded" title="Copy view link">
+                          {copied === r.id ? <Check size={15} className="text-green-600" /> : <Link2 size={15} />}
                         </button>
                         <button onClick={() => sendEmail(r.id)} disabled={sending === r.id} className="p-1.5 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded disabled:opacity-50" title="Send by email">
                           <Send size={15} />
