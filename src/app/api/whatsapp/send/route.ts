@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { sendWhatsAppTemplate, normalizePhone, WA_TEMPLATES, WaTemplateKey } from '@/lib/whatsapp'
-import { formatCurrencyPDF } from '@/lib/utils'
+import { rateLimit } from '@/lib/rate-limit'
 
 export async function POST(req: NextRequest) {
   if (!process.env.WHATSAPP_ACCESS_TOKEN) {
@@ -13,6 +13,11 @@ export async function POST(req: NextRequest) {
   // Auth check
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+  // Rate limit: 10 messages per minute per user
+  if (!rateLimit(`whatsapp-send:${user.id}`, 10, 60_000)) {
+    return NextResponse.json({ error: 'Too many WhatsApp messages. Please slow down.' }, { status: 429 })
+  }
 
   const body = await req.json()
   const { templateKey, invoiceId, paymentId, clientId } = body as {

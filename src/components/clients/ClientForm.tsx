@@ -49,6 +49,17 @@ export function ClientForm({ defaultValues, onSuccess, onCancel }: ClientFormPro
   const handlePassportChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
+
+    // File validation: 5MB max, images only
+    if (!file.type.startsWith('image/')) {
+      setError('Passport must be an image file (JPG, PNG)')
+      return
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setError('Passport image must be under 5MB')
+      return
+    }
+    setError('')
     setPassportFile(file)
     setPassportPreview(URL.createObjectURL(file))
   }
@@ -57,16 +68,16 @@ export function ClientForm({ defaultValues, onSuccess, onCancel }: ClientFormPro
     setLoading(true)
     setError('')
     try {
+      // Store the storage *path* not the URL — generate signed URL at view time
       let passport_url = defaultValues?.passport_url ?? null
 
       if (passportFile) {
-        const ext = passportFile.name.split('.').pop()
-        const path = `${Date.now()}.${ext}`
-        const { error: uploadErr } = await supabase.storage.from('passports').upload(path, passportFile, { upsert: true })
-        if (!uploadErr) {
-          const { data: urlData } = supabase.storage.from('passports').getPublicUrl(path)
-          passport_url = urlData.publicUrl
-        }
+        const ext = passportFile.name.split('.').pop()?.toLowerCase()
+        const path = `clients/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`
+        const { error: uploadErr } = await supabase.storage.from('passports').upload(path, passportFile, { upsert: false })
+        if (uploadErr) throw uploadErr
+        // Store the storage path; we generate signed URLs only on display
+        passport_url = path
       }
 
       const payload = { ...data, passport_url }

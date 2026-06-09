@@ -27,11 +27,12 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser()
 
-  const isAuthPath = request.nextUrl.pathname.startsWith('/login')
-  const isApiPath  = request.nextUrl.pathname.startsWith('/api')
-  const isViewPath = request.nextUrl.pathname.startsWith('/view') // public invoice links
+  const isAuthPath  = request.nextUrl.pathname.startsWith('/login')
+  const isApiPath   = request.nextUrl.pathname.startsWith('/api')
+  const isViewPath  = request.nextUrl.pathname.startsWith('/view') // public invoice links
+  const isResetPath = request.nextUrl.pathname.startsWith('/reset-password') // password reset
 
-  if (!user && !isAuthPath && !isApiPath && !isViewPath) {
+  if (!user && !isAuthPath && !isApiPath && !isViewPath && !isResetPath) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
     return NextResponse.redirect(url)

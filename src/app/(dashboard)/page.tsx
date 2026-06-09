@@ -25,14 +25,7 @@ export default function DashboardPage() {
 
   useEffect(() => {
     const load = async () => {
-      // Auto-mark overdue invoices before loading stats
-      const today = new Date().toISOString().split('T')[0]
-      await supabase
-        .from('invoices')
-        .update({ status: 'overdue' })
-        .eq('status', 'sent')
-        .lt('due_date', today)
-
+      // Auto-overdue is handled by a Supabase pg_cron job hourly — no per-page-load update needed
       const [
         { count: totalClients },
         { count: totalProperties },
@@ -47,7 +40,8 @@ export default function DashboardPage() {
         supabase.from('clients').select('*', { count: 'exact', head: true }),
         supabase.from('properties').select('*', { count: 'exact', head: true }),
         supabase.from('properties').select('*', { count: 'exact', head: true }).eq('status', 'sold'),
-        supabase.from('sales').select('sale_price, purchase_date'),
+        // Use invoice_with_totals view — VAT-inclusive revenue calculation
+        supabase.from('invoice_with_totals').select('total_due, invoice_date').neq('status', 'draft'),
         supabase.from('payments').select('amount, payment_date'),
         supabase.from('invoices').select('*', { count: 'exact', head: true }).neq('status', 'draft'),
         supabase.from('invoices').select('*, client:clients(client_name, email)').eq('status', 'overdue').limit(5),
@@ -55,8 +49,9 @@ export default function DashboardPage() {
         supabase.from('payments').select('*', { count: 'exact', head: true }),
       ])
 
-      const totalRevenue = (salesData ?? []).reduce((s, r) => s + Number(r.sale_price), 0)
-      const totalPaid = (allPaymentsData ?? []).reduce((s, r) => s + Number(r.amount), 0)
+      // Revenue & outstanding now correctly include VAT
+      const totalRevenue = (salesData ?? []).reduce((s: number, r: any) => s + Number(r.total_due), 0)
+      const totalPaid    = (allPaymentsData ?? []).reduce((s, r) => s + Number(r.amount), 0)
 
       setStats({
         total_clients: totalClients ?? 0,
@@ -84,8 +79,8 @@ export default function DashboardPage() {
         const label = d.toLocaleString('en', { month: 'short', year: '2-digit' })
 
         const monthRevenue = (salesData ?? [])
-          .filter(s => { const sd = new Date(s.purchase_date); return sd.getFullYear() === y && sd.getMonth() === m })
-          .reduce((sum, s) => sum + Number(s.sale_price), 0)
+          .filter((s: any) => { const sd = new Date(s.invoice_date); return sd.getFullYear() === y && sd.getMonth() === m })
+          .reduce((sum: number, s: any) => sum + Number(s.total_due), 0)
 
         const monthPayments = (allPaymentsData ?? [])
           .filter(p => { const pd = new Date(p.payment_date); return pd.getFullYear() === y && pd.getMonth() === m })

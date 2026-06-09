@@ -105,7 +105,7 @@ export default function InvoiceDetailPage() {
     finally { setSendingWA(false) }
   }
 
-  // ── Mark Paid: record payment + receipt + update invoice ───────────────────
+  // ── Mark Paid: record payment + receipt + update invoice (atomic) ─────────
   const handleMarkPaid = async () => {
     if (!invoice) return
     setMarkPaidLoading(true)
@@ -113,34 +113,17 @@ export default function InvoiceDetailPage() {
       const amount = parseFloat(paymentForm.amount)
       if (isNaN(amount) || amount <= 0) throw new Error('Enter a valid amount')
 
-      // If invoice is linked to a sale — create a payment record + auto-receipt
-      if (invoice.sale_id) {
-        const { data: payment, error: payErr } = await supabase
-          .from('payments')
-          .insert({
-            sale_id:          invoice.sale_id,
-            amount,
-            payment_date:     paymentForm.payment_date,
-            payment_method:   paymentForm.payment_method || null,
-            reference_number: paymentForm.reference_number || null,
-          })
-          .select()
-          .single()
-        if (payErr) throw payErr
+      // Single atomic RPC: creates payment (linked to sale OR invoice),
+      // auto-creates receipt, and updates invoice status — all or nothing
+      const { error: rpcErr } = await supabase.rpc('mark_invoice_paid', {
+        p_invoice_id:     id,
+        p_amount:         amount,
+        p_payment_date:   paymentForm.payment_date,
+        p_payment_method: paymentForm.payment_method || null,
+        p_reference:      paymentForm.reference_number || null,
+      })
+      if (rpcErr) throw rpcErr
 
-        // Auto-create receipt
-        await supabase.from('receipts').insert({
-          payment_id: payment.id,
-          client_id:  invoice.client_id,
-        })
-      } else {
-        // No sale linked — create a standalone payment record via a direct receipt
-        // We can't create a payment (requires sale_id) but we can note it in email history
-        // Invoice status update below handles the paid flag
-      }
-
-      // Update invoice status
-      await supabase.from('invoices').update({ status: 'paid' }).eq('id', id)
       setShowMarkPaid(false)
       load()
     } catch (err: unknown) {

@@ -22,14 +22,8 @@ export default function InvoicesPage() {
   const supabase = createClient()
 
   const fetchInvoices = useCallback(async () => {
-    // Auto-mark any sent invoices past their due date as overdue
-    const today = new Date().toISOString().split('T')[0]
-    await supabase
-      .from('invoices')
-      .update({ status: 'overdue' })
-      .eq('status', 'sent')
-      .lt('due_date', today)
-
+    // Note: auto-overdue is now handled by a Supabase pg_cron job (runs hourly)
+    // — see supabase/migrations/007_overdue_cron.sql
     const { data } = await supabase
       .from('invoices')
       .select('*, client:clients(client_name, email), items:invoice_items(*)')

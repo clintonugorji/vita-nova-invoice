@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { sendEmail } from '@/lib/mailer'
+import { rateLimit } from '@/lib/rate-limit'
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   if (!process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD) {
@@ -9,6 +10,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   const { id } = await params
   const supabase = await createClient()
+
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!rateLimit(`email-receipt:${user.id}:${id}`, 3, 5 * 60_000)) {
+    return NextResponse.json({ error: 'Too many email attempts. Please wait a few minutes.' }, { status: 429 })
+  }
   const { data: receipt, error } = await supabase
     .from('receipts')
     .select('*, client:clients(client_name, email), payment:payments(*, sale:sales(*, property:properties(*)))')

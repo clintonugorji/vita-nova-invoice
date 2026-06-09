@@ -9,15 +9,26 @@ export default function LoginPage() {
   const [email, setEmail]       = useState('')
   const [password, setPassword] = useState('')
   const [error, setError]       = useState('')
+  const [info, setInfo]         = useState('')
   const [loading, setLoading]   = useState(false)
+  const [mode, setMode]         = useState<'signin' | 'reset'>('signin')
   const router   = useRouter()
   const supabase = createClient()
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
+    setInfo('')
     setLoading(true)
     try {
+      if (mode === 'reset') {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: `${window.location.origin}/reset-password`,
+        })
+        if (error) throw error
+        setInfo('Password reset link sent. Check your email.')
+        return
+      }
       const { error } = await supabase.auth.signInWithPassword({ email, password })
       if (error) throw error
       router.push('/')
@@ -46,10 +57,15 @@ export default function LoginPage() {
 
         {/* Form */}
         <div className="px-8 py-7">
-          <h2 className="text-base font-semibold text-gray-800 mb-5">Sign in to your account</h2>
+          <h2 className="text-base font-semibold text-gray-800 mb-5">
+            {mode === 'reset' ? 'Reset your password' : 'Sign in to your account'}
+          </h2>
 
           {error && (
             <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">{error}</div>
+          )}
+          {info && (
+            <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-sm text-green-700">{info}</div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -62,19 +78,31 @@ export default function LoginPage() {
               required
               autoComplete="email"
             />
-            <Input
-              label="Password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              required
-              autoComplete="current-password"
-            />
+            {mode === 'signin' && (
+              <Input
+                label="Password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                required
+                autoComplete="current-password"
+              />
+            )}
             <Button type="submit" loading={loading} className="w-full" size="lg">
-              Sign In
+              {mode === 'reset' ? 'Send Reset Link' : 'Sign In'}
             </Button>
           </form>
+
+          <div className="text-center mt-4">
+            <button
+              type="button"
+              onClick={() => { setMode(mode === 'signin' ? 'reset' : 'signin'); setError(''); setInfo('') }}
+              className="text-sm text-gray-600 hover:text-gray-900 hover:underline"
+            >
+              {mode === 'signin' ? 'Forgot your password?' : 'Back to sign in'}
+            </button>
+          </div>
 
           <p className="text-center text-xs text-gray-400 mt-5">
             New staff accounts are created by an administrator.

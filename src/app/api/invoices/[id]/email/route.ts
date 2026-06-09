@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { randomUUID } from 'crypto'
 import { createClient } from '@/lib/supabase/server'
 import { sendEmail } from '@/lib/mailer'
+import { rateLimit } from '@/lib/rate-limit'
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   if (!process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD) {
@@ -10,6 +11,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   const { id } = await params
   const supabase = await createClient()
+
+  // Auth + rate limit (max 3 emails per invoice per 5 minutes per user)
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!rateLimit(`email-invoice:${user.id}:${id}`, 3, 5 * 60_000)) {
+    return NextResponse.json({ error: 'Too many email attempts. Please wait a few minutes.' }, { status: 429 })
+  }
   const { data: invoice, error } = await supabase
     .from('invoices')
     .select('*, client:clients(client_name, email), items:invoice_items(*)')
@@ -74,8 +82,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       attachments: pdfBase64 ? [{ filename: pdfFilename ?? `${invoice.invoice_number}.pdf`, content: pdfBase64 }] : undefined,
     })
   } catch (err: unknown) {
+    const { logError } = await import('@/lib/logger')
+    logError('Invoice email send failed', err, { invoiceId: id, userId: user.id })
     const msg = err instanceof Error ? err.message : String(err)
-    console.error('Email send error:', msg)
     return NextResponse.json({ error: msg }, { status: 500 })
   }
 

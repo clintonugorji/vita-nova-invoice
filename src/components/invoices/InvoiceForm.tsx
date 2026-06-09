@@ -105,19 +105,33 @@ export function InvoiceForm({ defaultValues, preselectedClientId, preselectedSal
       }
 
       let invoice
+      const itemsForDb = data.items.map(i => ({
+        description: i.description,
+        quantity:    parseFloat(i.quantity) || 0,
+        unit_price:  parseFloat(i.unit_price) || 0,
+      }))
+
       if (defaultValues?.id) {
-        const { data: updated, error } = await supabase.from('invoices').update(invoicePayload).eq('id', defaultValues.id).select().single()
-        if (error) throw error
-        // Delete old items and re-insert
-        await supabase.from('invoice_items').delete().eq('invoice_id', defaultValues.id)
-        const items = data.items.map(i => ({ invoice_id: updated.id, description: i.description, quantity: parseFloat(i.quantity), unit_price: parseFloat(i.unit_price) }))
-        await supabase.from('invoice_items').insert(items)
-        invoice = updated
+        // Atomic update via RPC — invoice + items in one transaction
+        const { error: rpcErr } = await supabase.rpc('update_invoice_atomic', {
+          p_invoice_id:   defaultValues.id,
+          p_invoice_data: invoicePayload,
+          p_items:        itemsForDb,
+        })
+        if (rpcErr) throw rpcErr
+
+        const { data: refreshed } = await supabase.from('invoices').select('*').eq('id', defaultValues.id).single()
+        invoice = refreshed
       } else {
         const { data: created, error } = await supabase.from('invoices').insert(invoicePayload).select().single()
         if (error) throw error
-        const items = data.items.map(i => ({ invoice_id: created.id, description: i.description, quantity: parseFloat(i.quantity), unit_price: parseFloat(i.unit_price) }))
-        await supabase.from('invoice_items').insert(items)
+        const items = itemsForDb.map(i => ({ ...i, invoice_id: created.id }))
+        const { error: itemsErr } = await supabase.from('invoice_items').insert(items)
+        if (itemsErr) {
+          // Rollback: delete the invoice we just created so we don't leave it without items
+          await supabase.from('invoices').delete().eq('id', created.id)
+          throw itemsErr
+        }
         invoice = created
       }
       onSuccess(invoice)
