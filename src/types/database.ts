@@ -122,6 +122,22 @@ export interface EmailHistory {
   created_at: string
 }
 
+export type ScheduleStatus = 'pending' | 'partial' | 'paid' | 'overdue'
+export type ScheduleFrequency = 'monthly' | 'quarterly' | 'biannual' | 'annual'
+
+export interface PaymentSchedule {
+  id: string
+  sale_id: string
+  installment_number: number
+  due_date: string
+  amount: number
+  paid_amount: number
+  status: ScheduleStatus
+  created_at: string
+  // joined
+  sale?: Sale
+}
+
 export interface DashboardStats {
   total_clients: number
   total_properties: number

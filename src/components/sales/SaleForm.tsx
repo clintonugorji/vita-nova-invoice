@@ -14,6 +14,11 @@ const schema = z.object({
   property_id: z.string().min(1, 'Property is required'),
   sale_price: z.string().min(1, 'Sale price is required'),
   purchase_date: z.string().min(1, 'Date is required'),
+  enable_schedule: z.boolean().optional(),
+  num_installments: z.string().optional(),
+  frequency: z.string().optional(),
+  start_date: z.string().optional(),
+  down_payment: z.string().optional(),
 })
 
 type FormData = z.infer<typeof schema>
@@ -50,8 +55,15 @@ export function SaleForm({ defaultValues, onSuccess, onCancel }: SaleFormProps) 
       property_id: defaultValues?.property_id ?? '',
       sale_price: defaultValues?.sale_price?.toString() ?? '',
       purchase_date: defaultValues?.purchase_date ?? new Date().toISOString().split('T')[0],
+      enable_schedule: false,
+      num_installments: '6',
+      frequency: 'monthly',
+      start_date: new Date().toISOString().split('T')[0],
+      down_payment: '',
     },
   })
+
+  const enableSchedule = watch('enable_schedule')
 
   const selectedPropertyId = watch('property_id')
   useEffect(() => {
@@ -63,7 +75,8 @@ export function SaleForm({ defaultValues, onSuccess, onCancel }: SaleFormProps) 
     setLoading(true)
     setError('')
     try {
-      const payload = { ...data, sale_price: parseFloat(data.sale_price) }
+      const { enable_schedule, num_installments, frequency, start_date, down_payment, ...saleData } = data
+      const payload = { ...saleData, sale_price: parseFloat(saleData.sale_price) }
       let result
       if (defaultValues?.id) {
         const { data: updated, error } = await supabase.from('sales').update(payload).eq('id', defaultValues.id).select().single()
@@ -74,6 +87,18 @@ export function SaleForm({ defaultValues, onSuccess, onCancel }: SaleFormProps) 
         if (error) throw error
         // Mark property as sold
         await supabase.from('properties').update({ status: 'sold' }).eq('id', data.property_id)
+
+        // Generate payment schedule if enabled
+        if (enable_schedule && num_installments && frequency && start_date) {
+          const { error: schedErr } = await supabase.rpc('generate_payment_schedule', {
+            p_sale_id: created.id,
+            p_num_installments: parseInt(num_installments),
+            p_frequency: frequency,
+            p_start_date: start_date,
+            p_down_payment: down_payment ? parseFloat(down_payment) : 0,
+          })
+          if (schedErr) console.error('Schedule generation failed:', schedErr.message)
+        }
         result = created
       }
       onSuccess(result)
@@ -93,6 +118,29 @@ export function SaleForm({ defaultValues, onSuccess, onCancel }: SaleFormProps) 
         options={properties.map(p => ({ value: p.id, label: p.plot_number ? `${p.estate_name} — Plot ${p.plot_number}` : p.estate_name }))} />
       <Input label="Sale Price (₦)" type="number" step="0.01" {...register('sale_price')} error={errors.sale_price?.message} required />
       <Input label="Purchase Date" type="date" {...register('purchase_date')} error={errors.purchase_date?.message} required />
+
+      {!defaultValues?.id && (
+        <div className="border-t border-gray-100 pt-4 space-y-3">
+          <label className="flex items-center gap-2 text-sm font-medium text-gray-700 cursor-pointer">
+            <input type="checkbox" {...register('enable_schedule')} className="rounded border-gray-300" />
+            Set up installment plan
+          </label>
+          {enableSchedule && (
+            <div className="grid grid-cols-2 gap-3 pl-6">
+              <Input label="Down Payment (₦)" type="number" step="0.01" {...register('down_payment')} placeholder="Optional" />
+              <Input label="Number of Installments" type="number" min="1" {...register('num_installments')} required />
+              <Select label="Frequency" {...register('frequency')} options={[
+                { value: 'monthly', label: 'Monthly' },
+                { value: 'quarterly', label: 'Quarterly' },
+                { value: 'biannual', label: 'Every 6 months' },
+                { value: 'annual', label: 'Annual' },
+              ]} />
+              <Input label="First Due Date" type="date" {...register('start_date')} required />
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="flex gap-3 justify-end pt-2">
         <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
         <Button type="submit" loading={loading}>{defaultValues?.id ? 'Update Sale' : 'Create Sale'}</Button>

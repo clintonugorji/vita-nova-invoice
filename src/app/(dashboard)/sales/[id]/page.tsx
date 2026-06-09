@@ -4,7 +4,9 @@ import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, CreditCard, Plus, FileText, Download, Pencil, Trash2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/browser'
-import { Sale, Payment } from '@/types/database'
+import { Sale, Payment, PaymentSchedule } from '@/types/database'
+import { Calendar } from 'lucide-react'
+import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
 import { PageLoader } from '@/components/ui/Spinner'
@@ -17,18 +19,21 @@ export default function SaleDetailPage() {
   const router = useRouter()
   const [sale, setSale] = useState<Sale | null>(null)
   const [payments, setPayments] = useState<Payment[]>([])
+  const [schedule, setSchedule] = useState<PaymentSchedule[]>([])
   const [showPayment, setShowPayment] = useState(false)
   const [showEdit, setShowEdit]       = useState(false)
   const [loading, setLoading]         = useState(true)
   const supabase = createClient()
 
   const load = async () => {
-    const [{ data: s }, { data: p }] = await Promise.all([
+    const [{ data: s }, { data: p }, { data: sch }] = await Promise.all([
       supabase.from('sales').select('*, client:clients(*), property:properties(*)').eq('id', id).single(),
       supabase.from('payments').select('*').eq('sale_id', id).order('payment_date', { ascending: false }),
+      supabase.from('payment_schedules').select('*').eq('sale_id', id).order('installment_number'),
     ])
     setSale(s)
     setPayments(p ?? [])
+    setSchedule(sch ?? [])
     setLoading(false)
   }
 
@@ -97,6 +102,52 @@ export default function SaleDetailPage() {
           </div>
         </div>
       </div>
+
+      {/* Installment Schedule */}
+      {schedule.length > 0 && (
+        <div className="bg-white rounded-xl border border-gray-200 shadow-sm">
+          <div className="flex items-center gap-2 px-5 py-4 border-b border-gray-100">
+            <Calendar size={16} className="text-amber-600" />
+            <h3 className="font-semibold text-gray-900">Installment Schedule ({schedule.length})</h3>
+          </div>
+          <div className="divide-y divide-gray-100">
+            {schedule.map(s => {
+              const isOverdue = s.status === 'overdue'
+              const isPaid = s.status === 'paid'
+              const isPartial = s.status === 'partial'
+              return (
+                <div key={s.id} className="flex items-center justify-between px-5 py-3">
+                  <div className="flex items-center gap-3">
+                    <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold ${
+                      isPaid ? 'bg-green-100 text-green-700' :
+                      isOverdue ? 'bg-red-100 text-red-700' :
+                      isPartial ? 'bg-amber-100 text-amber-700' :
+                      'bg-gray-100 text-gray-600'
+                    }`}>
+                      {s.installment_number === 0 ? 'D' : s.installment_number}
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium text-gray-900">
+                        {s.installment_number === 0 ? 'Down Payment' : `Installment ${s.installment_number}`}
+                      </p>
+                      <p className="text-xs text-gray-400">Due {formatDate(s.due_date)}</p>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-sm font-semibold text-gray-900">{formatCurrency(s.amount)}</p>
+                    <div className="flex items-center gap-2 justify-end mt-0.5">
+                      {Number(s.paid_amount) > 0 && Number(s.paid_amount) < Number(s.amount) && (
+                        <span className="text-xs text-gray-500">Paid {formatCurrency(s.paid_amount)}</span>
+                      )}
+                      <Badge status={s.status} />
+                    </div>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Payments List */}
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm">
