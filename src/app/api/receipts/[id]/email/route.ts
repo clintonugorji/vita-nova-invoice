@@ -18,7 +18,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   }
   const { data: receipt, error } = await supabase
     .from('receipts')
-    .select('*, public_token, client:clients(client_name, email), payment:payments(*, sale_id, sale:sales(*, property:properties(*)))')
+    .select('*, client:clients(client_name, email), payment:payments(*, sale_id, sale:sales(*, property:properties(*)))')
     .eq('id', id)
     .single()
 

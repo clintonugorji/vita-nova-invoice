@@ -82,10 +82,17 @@ export function PaymentForm({ saleId, onSuccess, onCancel }: PaymentFormProps) {
       if (payErr) throw payErr
 
       if (sale?.client_id) {
-        await supabase.from('receipts').insert({
+        const { error: receiptErr } = await supabase.from('receipts').insert({
           payment_id: payment.id,
           client_id: sale.client_id,
         })
+        if (receiptErr) {
+          // Payment saved but receipt failed — surface it instead of failing silently
+          setError(`Payment saved, but receipt could not be generated: ${receiptErr.message}`)
+          setLoading(false)
+          onSuccess(payment)
+          return
+        }
       }
 
       onSuccess(payment)

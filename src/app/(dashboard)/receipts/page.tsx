@@ -19,7 +19,7 @@ export default function ReceiptsPage() {
     const load = async () => {
       const { data } = await supabase
         .from('receipts')
-        .select('*, public_token, client:clients(client_name, email, phone), payment:payments(amount, payment_date, payment_method, reference_number, sale_id, sale:sales(sale_price, property:properties(estate_name, plot_number, plot_size)))')
+        .select('*, client:clients(client_name, email, phone), payment:payments(amount, payment_date, payment_method, reference_number, sale_id, sale:sales(sale_price, property:properties(estate_name, plot_number, plot_size)))')
         .order('created_at', { ascending: false })
       setReceipts(data ?? [])
       setLoading(false)
