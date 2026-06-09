@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/browser'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { PageLoader } from '@/components/ui/Spinner'
-import { User, Lock, CheckCircle } from 'lucide-react'
+import { User, Lock, CheckCircle, Mail } from 'lucide-react'
 
 export default function SettingsPage() {
   const [loading, setLoading]   = useState(true)
@@ -19,7 +19,44 @@ export default function SettingsPage() {
   const [pwMsg, setPwMsg]     = useState('')
   const [pwSaving, setPwSaving] = useState(false)
 
+  const [emailMsg, setEmailMsg] = useState('')
+  const [emailChecking, setEmailChecking] = useState(false)
+  const [emailSending, setEmailSending] = useState(false)
+  const [testTo, setTestTo] = useState('')
+
   const supabase = createClient()
+
+  const checkEmail = async () => {
+    setEmailChecking(true)
+    setEmailMsg('')
+    try {
+      const res = await fetch('/api/email/test')
+      const data = await res.json()
+      setEmailMsg(data.ok ? 'success:Connection verified — email is ready to send.' : `error:${data.error}`)
+    } catch (err: unknown) {
+      setEmailMsg(`error:${err instanceof Error ? err.message : 'Check failed'}`)
+    } finally {
+      setEmailChecking(false)
+    }
+  }
+
+  const sendTest = async () => {
+    setEmailSending(true)
+    setEmailMsg('')
+    try {
+      const res = await fetch('/api/email/test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ to: testTo || undefined }),
+      })
+      const data = await res.json()
+      setEmailMsg(data.ok ? `success:Test email sent to ${data.sentTo}. Check the inbox.` : `error:${data.error}`)
+    } catch (err: unknown) {
+      setEmailMsg(`error:${err instanceof Error ? err.message : 'Send failed'}`)
+    } finally {
+      setEmailSending(false)
+    }
+  }
 
   useEffect(() => {
     const load = async () => {
@@ -122,6 +159,33 @@ export default function SettingsPage() {
         )}
         <div className="flex justify-end">
           <Button loading={pwSaving} onClick={savePassword}>Update Password</Button>
+        </div>
+      </div>
+
+      {/* Email Diagnostics */}
+      <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6 space-y-4">
+        <div className="flex items-center gap-2 mb-2">
+          <Mail size={16} className="text-gray-500" />
+          <h2 className="font-semibold text-gray-900">Email</h2>
+        </div>
+        <p className="text-sm text-gray-500">
+          Verify the mail server connection, or send yourself a test email to confirm everything works before sending to clients.
+        </p>
+        <Input
+          label="Send test to (optional)"
+          value={testTo}
+          onChange={e => setTestTo(e.target.value)}
+          placeholder={email || 'your@email.com'}
+        />
+        {emailMsg && (
+          <div className={`flex items-center gap-2 text-sm p-3 rounded-lg ${emailMsg.startsWith('success') ? 'bg-green-50 text-green-700 border border-green-200' : 'bg-red-50 text-red-700 border border-red-200'}`}>
+            {emailMsg.startsWith('success') && <CheckCircle size={14} className="shrink-0" />}
+            <span>{emailMsg.replace(/^(success|error):/, '')}</span>
+          </div>
+        )}
+        <div className="flex justify-end gap-3">
+          <Button variant="outline" loading={emailChecking} onClick={checkEmail}>Test Connection</Button>
+          <Button loading={emailSending} onClick={sendTest}>Send Test Email</Button>
         </div>
       </div>
     </div>
