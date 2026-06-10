@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/browser'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { PageLoader } from '@/components/ui/Spinner'
-import { User, Lock, CheckCircle, Mail } from 'lucide-react'
+import { User, Lock, CheckCircle, Mail, CalendarOff, Unlock } from 'lucide-react'
 
 export default function SettingsPage() {
   const [loading, setLoading]   = useState(true)
@@ -24,7 +24,47 @@ export default function SettingsPage() {
   const [emailSending, setEmailSending] = useState(false)
   const [testTo, setTestTo] = useState('')
 
+  const [isAdmin, setIsAdmin] = useState(false)
+  const [periods, setPeriods] = useState<{ period_month: string; closed_at: string }[]>([])
+  const [closeMonth, setCloseMonth] = useState('')   // YYYY-MM from <input type="month">
+  const [periodMsg, setPeriodMsg] = useState('')
+  const [periodBusy, setPeriodBusy] = useState(false)
+
   const supabase = createClient()
+
+  const loadPeriods = async () => {
+    const { data } = await supabase.from('accounting_periods')
+      .select('period_month, closed_at').order('period_month', { ascending: false })
+    setPeriods(data ?? [])
+  }
+
+  const closePeriod = async () => {
+    if (!closeMonth) { setPeriodMsg('error:Pick a month to close.'); return }
+    if (!confirm(`Close ${closeMonth}? Payments, invoices and sale values dated in that month will be locked.`)) return
+    setPeriodBusy(true); setPeriodMsg('')
+    try {
+      const { error } = await supabase.rpc('close_period', { p_month: `${closeMonth}-01` })
+      if (error) throw error
+      setPeriodMsg(`success:${closeMonth} closed. Historical figures for that month are now locked.`)
+      setCloseMonth('')
+      loadPeriods()
+    } catch (err: unknown) {
+      setPeriodMsg(`error:${err instanceof Error ? err.message : 'Failed to close period'}`)
+    } finally { setPeriodBusy(false) }
+  }
+
+  const reopenPeriod = async (month: string) => {
+    if (!confirm(`Reopen ${month.slice(0, 7)}? Entries dated in that month become editable again.`)) return
+    setPeriodBusy(true); setPeriodMsg('')
+    try {
+      const { error } = await supabase.rpc('reopen_period', { p_month: month })
+      if (error) throw error
+      setPeriodMsg(`success:${month.slice(0, 7)} reopened.`)
+      loadPeriods()
+    } catch (err: unknown) {
+      setPeriodMsg(`error:${err instanceof Error ? err.message : 'Failed to reopen period'}`)
+    } finally { setPeriodBusy(false) }
+  }
 
   const checkEmail = async () => {
     setEmailChecking(true)
@@ -63,8 +103,12 @@ export default function SettingsPage() {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) return
       setEmail(user.email ?? '')
-      const { data } = await supabase.from('profiles').select('full_name').eq('id', user.id).single()
+      const { data } = await supabase.from('profiles').select('full_name, role').eq('id', user.id).single()
       setFullName(data?.full_name ?? '')
+      if (data?.role === 'admin') {
+        setIsAdmin(true)
+        loadPeriods()
+      }
       setLoading(false)
     }
     load()
@@ -188,6 +232,56 @@ export default function SettingsPage() {
           <Button loading={emailSending} onClick={sendTest}>Send Test Email</Button>
         </div>
       </div>
+
+      {/* Accounting Periods — admin only */}
+      {isAdmin && (
+        <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6 space-y-4">
+          <div className="flex items-center gap-2 mb-2">
+            <CalendarOff size={16} className="text-gray-500" />
+            <h2 className="font-semibold text-gray-900">Accounting Periods</h2>
+          </div>
+          <p className="text-sm text-gray-500">
+            Closing a month locks all payments, invoices and sale values dated in it, so past reports
+            can never change. Corrections post to the current month via reversals/refunds.
+          </p>
+          <div className="flex items-end gap-3">
+            <div className="flex-1">
+              <label className="block text-sm font-medium text-gray-700 mb-1.5">Month to close</label>
+              <input
+                type="month" value={closeMonth} onChange={e => setCloseMonth(e.target.value)}
+                max={new Date().toISOString().slice(0, 7)}
+                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-amber-500"
+              />
+            </div>
+            <Button loading={periodBusy} onClick={closePeriod}><Lock size={14} /> Close Period</Button>
+          </div>
+          {periodMsg && (
+            <div className={`flex items-center gap-2 text-sm p-3 rounded-lg ${periodMsg.startsWith('success') ? 'bg-green-50 text-green-700 border border-green-200' : 'bg-red-50 text-red-700 border border-red-200'}`}>
+              {periodMsg.startsWith('success') && <CheckCircle size={14} className="shrink-0" />}
+              <span>{periodMsg.replace(/^(success|error):/, '')}</span>
+            </div>
+          )}
+          {periods.length > 0 && (
+            <div className="border border-gray-100 rounded-lg divide-y divide-gray-100">
+              {periods.map(p => (
+                <div key={p.period_month} className="flex items-center justify-between px-4 py-2.5 text-sm">
+                  <span className="font-medium text-gray-900">
+                    {new Date(p.period_month).toLocaleString('en', { month: 'long', year: 'numeric' })}
+                  </span>
+                  <div className="flex items-center gap-3">
+                    <span className="text-xs text-gray-400">closed {new Date(p.closed_at).toLocaleDateString()}</span>
+                    <button onClick={() => reopenPeriod(p.period_month)}
+                      className="flex items-center gap-1 text-xs text-gray-500 hover:text-amber-700 font-medium"
+                      title="Reopen this period">
+                      <Unlock size={12} /> Reopen
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   )
 }
