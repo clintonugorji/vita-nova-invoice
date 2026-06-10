@@ -4,7 +4,23 @@ import { createClient } from '@/lib/supabase/browser'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { PageLoader } from '@/components/ui/Spinner'
-import { User, Lock, CheckCircle, Mail, CalendarOff, Unlock } from 'lucide-react'
+import { User, Lock, CheckCircle, Mail, CalendarOff, Unlock, Database, Download } from 'lucide-react'
+
+const EXPORT_TABLES = [
+  'clients', 'properties', 'sales', 'payments', 'invoices',
+  'invoice_items', 'receipts', 'payment_schedules',
+] as const
+
+function rowsToCsv(rows: Record<string, unknown>[]): string {
+  if (!rows.length) return ''
+  const cols = Object.keys(rows[0])
+  const esc = (v: unknown) => {
+    if (v === null || v === undefined) return ''
+    const s = typeof v === 'object' ? JSON.stringify(v) : String(v)
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
+  }
+  return [cols.join(','), ...rows.map(r => cols.map(c => esc(r[c])).join(','))].join('\n')
+}
 
 export default function SettingsPage() {
   const [loading, setLoading]   = useState(true)
@@ -29,6 +45,9 @@ export default function SettingsPage() {
   const [closeMonth, setCloseMonth] = useState('')   // YYYY-MM from <input type="month">
   const [periodMsg, setPeriodMsg] = useState('')
   const [periodBusy, setPeriodBusy] = useState(false)
+
+  const [exportBusy, setExportBusy] = useState(false)
+  const [exportMsg, setExportMsg] = useState('')
 
   const supabase = createClient()
 
@@ -64,6 +83,41 @@ export default function SettingsPage() {
     } catch (err: unknown) {
       setPeriodMsg(`error:${err instanceof Error ? err.message : 'Failed to reopen period'}`)
     } finally { setPeriodBusy(false) }
+  }
+
+  const exportAllData = async () => {
+    setExportBusy(true)
+    setExportMsg('')
+    try {
+      const stamp = new Date().toISOString().slice(0, 10)
+      let exported = 0
+      for (const table of EXPORT_TABLES) {
+        // page through the whole table; 1000 rows per request
+        const rows: Record<string, unknown>[] = []
+        for (let from = 0; ; from += 1000) {
+          const { data, error } = await supabase.from(table).select('*').range(from, from + 999)
+          if (error) throw new Error(`${table}: ${error.message}`)
+          rows.push(...(data ?? []))
+          if (!data || data.length < 1000) break
+        }
+        if (!rows.length) continue
+        const blob = new Blob([rowsToCsv(rows)], { type: 'text/csv;charset=utf-8' })
+        const url = URL.createObjectURL(blob)
+        const a = document.createElement('a')
+        a.href = url
+        a.download = `vng-export-${stamp}-${table}.csv`
+        a.click()
+        URL.revokeObjectURL(url)
+        exported++
+        // small pause so the browser doesn't swallow rapid downloads
+        await new Promise(r => setTimeout(r, 400))
+      }
+      setExportMsg(`success:Exported ${exported} table(s). Store the files somewhere safe outside this system (e.g. Google Drive).`)
+    } catch (err: unknown) {
+      setExportMsg(`error:${err instanceof Error ? err.message : 'Export failed'}`)
+    } finally {
+      setExportBusy(false)
+    }
   }
 
   const checkEmail = async () => {
@@ -280,6 +334,30 @@ export default function SettingsPage() {
               ))}
             </div>
           )}
+        </div>
+      )}
+
+      {/* Data Export — admin only */}
+      {isAdmin && (
+        <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6 space-y-4">
+          <div className="flex items-center gap-2 mb-2">
+            <Database size={16} className="text-gray-500" />
+            <h2 className="font-semibold text-gray-900">Data Export</h2>
+          </div>
+          <p className="text-sm text-gray-500">
+            Downloads every business table ({EXPORT_TABLES.join(', ')}) as CSV files.
+            Run this monthly and store the files outside this system — it is your
+            independent backup of all financial records.
+          </p>
+          {exportMsg && (
+            <div className={`flex items-center gap-2 text-sm p-3 rounded-lg ${exportMsg.startsWith('success') ? 'bg-green-50 text-green-700 border border-green-200' : 'bg-red-50 text-red-700 border border-red-200'}`}>
+              {exportMsg.startsWith('success') && <CheckCircle size={14} className="shrink-0" />}
+              <span>{exportMsg.replace(/^(success|error):/, '')}</span>
+            </div>
+          )}
+          <div className="flex justify-end">
+            <Button loading={exportBusy} onClick={exportAllData}><Download size={14} /> Export All Data</Button>
+          </div>
         </div>
       )}
     </div>

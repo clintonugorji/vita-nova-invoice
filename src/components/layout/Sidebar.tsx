@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
   LayoutDashboard, Users, Building2, TrendingUp, FileText,
-  CreditCard, Receipt, Mail, UserCog, X, MessageCircle, Settings, Landmark,
+  CreditCard, Receipt, Mail, UserCog, X, MessageCircle, Settings, Landmark, BarChart3,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { UserRole } from '@/types/database'
@@ -23,6 +23,7 @@ const navItems: NavItem[] = [
   { href: '/invoices', label: 'Invoices', icon: FileText },
   { href: '/payments', label: 'Payments', icon: CreditCard },
   { href: '/receipts', label: 'Receipts', icon: Receipt },
+  { href: '/receivables', label: 'Receivables', icon: BarChart3 },
   { href: '/reconciliation', label: 'Reconciliation', icon: Landmark, adminOnly: true },
   { href: '/email-history', label: 'Email History', icon: Mail },
   { href: '/whatsapp',  label: 'WhatsApp', icon: MessageCircle },
