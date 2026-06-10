@@ -58,9 +58,9 @@ export async function generateReceiptPDF(data: ReceiptData, options?: { returnBa
   const companyEmail   = process.env.NEXT_PUBLIC_COMPANY_EMAIL ?? 'info@vitanovagroup.ng'
   const companyWebsite = process.env.NEXT_PUBLIC_COMPANY_WEBSITE ?? 'www.vitanovagroup.ng'
 
-  const bankName      = process.env.NEXT_PUBLIC_BANK_NAME    ?? 'Zenith Bank Plc'
-  const accountName   = process.env.NEXT_PUBLIC_ACCOUNT_NAME ?? 'Vita Nova Group Ltd'
-  const accountNumber = process.env.NEXT_PUBLIC_ACCOUNT_NO   ?? '1234567890'
+  const bankName      = process.env.NEXT_PUBLIC_BANK_NAME    ?? 'Lotus Bank'
+  const accountName   = process.env.NEXT_PUBLIC_ACCOUNT_NAME ?? 'VITA NOVA GENERAL ENTERPRISES'
+  const accountNumber = process.env.NEXT_PUBLIC_ACCOUNT_NO   ?? '1009179526'
 
   // ── HEADER BAR ───────────────────────────────────────────────────────────────
   doc.setFillColor(...BRAND_DARK)

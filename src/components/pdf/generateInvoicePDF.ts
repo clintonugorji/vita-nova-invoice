@@ -38,9 +38,9 @@ export async function generateInvoicePDF(invoice: Invoice, options?: { returnBas
   const companyWebsite = process.env.NEXT_PUBLIC_COMPANY_WEBSITE ?? 'www.vitanovagroup.ng'
 
   // Bank account details
-  const bankName      = process.env.NEXT_PUBLIC_BANK_NAME    ?? 'Zenith Bank Plc'
-  const accountName   = process.env.NEXT_PUBLIC_ACCOUNT_NAME ?? 'Vita Nova Group Ltd'
-  const accountNumber = process.env.NEXT_PUBLIC_ACCOUNT_NO   ?? '1234567890'
+  const bankName      = process.env.NEXT_PUBLIC_BANK_NAME    ?? 'Lotus Bank'
+  const accountName   = process.env.NEXT_PUBLIC_ACCOUNT_NAME ?? 'VITA NOVA GENERAL ENTERPRISES'
+  const accountNumber = process.env.NEXT_PUBLIC_ACCOUNT_NO   ?? '1009179526'
   const sortCode      = process.env.NEXT_PUBLIC_SORT_CODE    ?? ''
 
   // ── HEADER BAR ───────────────────────────────────────────────────────────────
