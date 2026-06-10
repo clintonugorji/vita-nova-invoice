@@ -116,6 +116,24 @@ export interface Receipt {
   client?: Client
 }
 
+export type BankLineStatus = 'unmatched' | 'matched' | 'ignored'
+
+export interface BankStatementLine {
+  id: string
+  statement_date: string
+  amount: number
+  description: string | null
+  reference: string | null
+  bank_name: string | null
+  status: BankLineStatus
+  matched_payment_id: string | null
+  ignore_reason: string | null
+  imported_by: string | null
+  created_at: string
+  // joined
+  payment?: Payment
+}
+
 export interface EmailHistory {
   id: string
   recipient_email: string

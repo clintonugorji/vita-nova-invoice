@@ -17,6 +17,7 @@ export default function PaymentsPage() {
   const [page, setPage] = useState(0)
   const [total, setTotal] = useState(0)
   const [totalReceived, setTotalReceived] = useState(0)
+  const [clearedIds, setClearedIds] = useState<Set<string>>(new Set())
   const supabase = createClient()
 
   // Debounce the search box so we don't query on every keystroke
@@ -57,8 +58,20 @@ export default function PaymentsPage() {
       .order('payment_date', { ascending: false })
       .range(from, from + PAGE_SIZE - 1)
 
-    setPayments((data ?? []) as Payment[])
+    const rows = (data ?? []) as Payment[]
+    setPayments(rows)
     setTotal(count ?? 0)
+
+    // Bank-reconciled payments on this page get a "cleared" tick
+    if (rows.length) {
+      const { data: cleared } = await supabase
+        .from('bank_statement_lines')
+        .select('matched_payment_id')
+        .in('matched_payment_id', rows.map(r => r.id))
+      setClearedIds(new Set((cleared ?? []).map(c => c.matched_payment_id as string)))
+    } else {
+      setClearedIds(new Set())
+    }
     setLoading(false)
   }, [debounced, page]) // eslint-disable-line
 
@@ -123,6 +136,7 @@ export default function PaymentsPage() {
                       <td className={`px-4 py-3 font-semibold ${Number(p.amount) < 0 ? 'text-red-600' : 'text-green-700'}`}>
                         {formatCurrency(p.amount)}
                         {(p.entry_type && p.entry_type !== 'payment') ? <span className="ml-1 text-[10px] uppercase text-red-500">{p.entry_type}</span> : null}
+                        {clearedIds.has(p.id) ? <span className="ml-1 text-[10px] uppercase text-green-600" title="Reconciled against a bank statement line">✓ cleared</span> : null}
                       </td>
                       <td className="px-4 py-3 text-gray-500 capitalize hidden md:table-cell">{(p.payment_method ?? 'N/A').replace('_', ' ')}</td>
                       <td className="px-4 py-3 text-gray-400 font-mono text-xs hidden lg:table-cell">{p.reference_number ?? '—'}</td>
