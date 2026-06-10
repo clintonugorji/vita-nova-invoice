@@ -54,6 +54,8 @@ export interface Sale {
   outstanding_balance?: number
 }
 
+export type PaymentEntryType = 'payment' | 'reversal' | 'refund'
+
 export interface Payment {
   id: string
   sale_id: string
@@ -62,6 +64,9 @@ export interface Payment {
   payment_method: string | null
   reference_number: string | null
   created_at: string
+  entry_type?: PaymentEntryType
+  reverses_payment_id?: string | null
+  reason?: string | null
   // joined
   sale?: Sale
   receipt?: Receipt

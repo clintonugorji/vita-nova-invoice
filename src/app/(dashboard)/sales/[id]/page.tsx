@@ -2,13 +2,15 @@
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, CreditCard, Plus, FileText, Download, Pencil, Trash2 } from 'lucide-react'
+import { ArrowLeft, CreditCard, Plus, FileText, Download, Pencil, Trash2, RotateCcw } from 'lucide-react'
 import { createClient } from '@/lib/supabase/browser'
 import { Sale, Payment, PaymentSchedule } from '@/types/database'
 import { Calendar, FilePlus } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
+import { Select } from '@/components/ui/Select'
+import { TextArea } from '@/components/ui/TextArea'
 import { PageLoader } from '@/components/ui/Spinner'
 import { PaymentForm } from '@/components/payments/PaymentForm'
 import { SaleForm } from '@/components/sales/SaleForm'
@@ -23,18 +25,46 @@ export default function SaleDetailPage() {
   const [showPayment, setShowPayment] = useState(false)
   const [showEdit, setShowEdit]       = useState(false)
   const [loading, setLoading]         = useState(true)
+  const [isAdmin, setIsAdmin]         = useState(false)
+  const [reversing, setReversing]     = useState<Payment | null>(null)
+  const [revType, setRevType]         = useState<'reversal' | 'refund'>('reversal')
+  const [revReason, setRevReason]     = useState('')
+  const [revLoading, setRevLoading]   = useState(false)
+  const [revError, setRevError]       = useState('')
   const supabase = createClient()
 
   const load = async () => {
-    const [{ data: s }, { data: p }, { data: sch }] = await Promise.all([
+    const [{ data: s }, { data: p }, { data: sch }, { data: { user } }] = await Promise.all([
       supabase.from('sales').select('*, client:clients(*), property:properties(*)').eq('id', id).is('deleted_at', null).single(),
       supabase.from('payments').select('*').eq('sale_id', id).order('payment_date', { ascending: false }),
       supabase.from('payment_schedules').select('*').eq('sale_id', id).order('installment_number'),
+      supabase.auth.getUser(),
     ])
     setSale(s)
     setPayments(p ?? [])
     setSchedule(sch ?? [])
+    if (user) {
+      const { data: prof } = await supabase.from('profiles').select('role').eq('id', user.id).single()
+      setIsAdmin(prof?.role === 'admin')
+    }
     setLoading(false)
+  }
+
+  const submitReversal = async () => {
+    if (!reversing) return
+    setRevLoading(true); setRevError('')
+    try {
+      const { error } = await supabase.rpc('record_reversal', {
+        p_payment_id: reversing.id, p_type: revType, p_reason: revReason || null,
+      })
+      if (error) throw error
+      setReversing(null); setRevReason(''); setRevType('reversal')
+      load()
+    } catch (err: unknown) {
+      setRevError(err instanceof Error ? err.message : 'Failed to record adjustment')
+    } finally {
+      setRevLoading(false)
+    }
   }
 
   useEffect(() => { load() }, []) // eslint-disable-line
@@ -202,15 +232,47 @@ export default function SaleDetailPage() {
           <p className="text-sm text-gray-400 px-5 py-6">No payments recorded</p>
         ) : (
           <div className="divide-y divide-gray-100">
-            {payments.map(p => (
-              <div key={p.id} className="flex items-center justify-between px-5 py-3">
-                <div>
-                  <p className="text-sm font-medium text-gray-900">{formatCurrency(p.amount)}</p>
-                  <p className="text-xs text-gray-400">{p.payment_method ?? 'N/A'} · Ref: {p.reference_number ?? '—'}</p>
+            {payments.map(p => {
+              const type = p.entry_type ?? 'payment'
+              const isAdjustment = type !== 'payment'
+              const reversed = payments.some(x => x.reverses_payment_id === p.id)
+              return (
+                <div key={p.id} className="flex items-center justify-between px-5 py-3">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <p className={`text-sm font-medium ${isAdjustment ? 'text-red-600' : 'text-gray-900'}`}>
+                        {formatCurrency(p.amount)}
+                      </p>
+                      {isAdjustment && (
+                        <span className="text-[10px] uppercase tracking-wide font-semibold px-1.5 py-0.5 rounded bg-red-50 text-red-600">
+                          {type}
+                        </span>
+                      )}
+                      {reversed && !isAdjustment && (
+                        <span className="text-[10px] uppercase tracking-wide font-semibold px-1.5 py-0.5 rounded bg-gray-100 text-gray-500">
+                          reversed
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-gray-400">
+                      {isAdjustment ? (p.reason ?? 'Adjustment') : `${p.payment_method ?? 'N/A'} · Ref: ${p.reference_number ?? '—'}`}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <p className="text-sm text-gray-500">{formatDate(p.payment_date)}</p>
+                    {isAdmin && !isAdjustment && !reversed && (
+                      <button
+                        onClick={() => { setReversing(p); setRevError(''); setRevReason(''); setRevType('reversal') }}
+                        className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded"
+                        title="Reverse or refund this payment"
+                      >
+                        <RotateCcw size={15} />
+                      </button>
+                    )}
+                  </div>
                 </div>
-                <p className="text-sm text-gray-500">{formatDate(p.payment_date)}</p>
-              </div>
-            ))}
+              )
+            })}
           </div>
         )}
       </div>
@@ -221,6 +283,25 @@ export default function SaleDetailPage() {
 
       <Modal open={showEdit} onClose={() => setShowEdit(false)} title="Edit Sale">
         <SaleForm defaultValues={sale} onSuccess={() => { setShowEdit(false); load() }} onCancel={() => setShowEdit(false)} />
+      </Modal>
+
+      <Modal open={!!reversing} onClose={() => setReversing(null)} title="Reverse or Refund Payment">
+        <div className="space-y-4">
+          {revError && <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">{revError}</div>}
+          <p className="text-sm text-gray-500">
+            This records a signed adjustment of <span className="font-semibold text-gray-900">{reversing && formatCurrency(reversing.amount)}</span> against
+            this sale. The original payment is preserved for audit; the balance and installment schedule update automatically.
+          </p>
+          <Select label="Type" value={revType} onChange={e => setRevType(e.target.value as 'reversal' | 'refund')} options={[
+            { value: 'reversal', label: 'Reversal — payment was recorded in error' },
+            { value: 'refund',   label: 'Refund — money returned to the client' },
+          ]} />
+          <TextArea label="Reason" value={revReason} onChange={e => setRevReason(e.target.value)} placeholder="Why is this being reversed/refunded?" />
+          <div className="flex gap-3 justify-end pt-2">
+            <Button variant="outline" onClick={() => setReversing(null)}>Cancel</Button>
+            <Button loading={revLoading} onClick={submitReversal}><RotateCcw size={14} /> Confirm {revType}</Button>
+          </div>
+        </div>
       </Modal>
     </div>
   )

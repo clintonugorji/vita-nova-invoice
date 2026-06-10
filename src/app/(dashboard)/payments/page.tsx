@@ -120,7 +120,10 @@ export default function PaymentsPage() {
                       <td className="px-4 py-3 text-gray-600 hidden sm:table-cell">
                         {(p.sale as any)?.property ? `${(p.sale as any).property.estate_name} — ${(p.sale as any).property.plot_number}` : '—'}
                       </td>
-                      <td className="px-4 py-3 font-semibold text-green-700">{formatCurrency(p.amount)}</td>
+                      <td className={`px-4 py-3 font-semibold ${Number(p.amount) < 0 ? 'text-red-600' : 'text-green-700'}`}>
+                        {formatCurrency(p.amount)}
+                        {(p.entry_type && p.entry_type !== 'payment') ? <span className="ml-1 text-[10px] uppercase text-red-500">{p.entry_type}</span> : null}
+                      </td>
                       <td className="px-4 py-3 text-gray-500 capitalize hidden md:table-cell">{(p.payment_method ?? 'N/A').replace('_', ' ')}</td>
                       <td className="px-4 py-3 text-gray-400 font-mono text-xs hidden lg:table-cell">{p.reference_number ?? '—'}</td>
                       <td className="px-4 py-3 text-gray-500">{formatDate(p.payment_date)}</td>
