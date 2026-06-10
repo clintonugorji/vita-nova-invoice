@@ -114,6 +114,22 @@ export function SaleForm({ defaultValues, onSuccess, onCancel }: SaleFormProps) 
 
       let result
       if (defaultValues?.id) {
+        // If the price changed and an installment schedule already exists, it will no
+        // longer total the new price. Warn before saving — regenerate from the sale page.
+        const priceChanged = Number(defaultValues.sale_price ?? 0) !== calc.finalPrice
+        if (priceChanged) {
+          const { count } = await supabase
+            .from('payment_schedules')
+            .select('*', { count: 'exact', head: true })
+            .eq('sale_id', defaultValues.id)
+          if ((count ?? 0) > 0 && !confirm(
+            'This sale has an installment schedule that still totals the OLD price. ' +
+            'Saving will not update it automatically — you must regenerate the schedule afterward. Continue?'
+          )) {
+            setLoading(false)
+            return
+          }
+        }
         const { data: updated, error } = await supabase.from('sales').update(payload).eq('id', defaultValues.id).select().single()
         if (error) throw error
         result = updated

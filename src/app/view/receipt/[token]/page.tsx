@@ -24,9 +24,13 @@ export default async function PublicReceiptPage({
   const property = sale?.property as any
   const saleId  = payment?.sale_id
 
-  // Outstanding + next installment
+  // Prefer the immutable snapshot (migration 013); fall back to live compute for legacy receipts
+  const snapAmount    = receipt.amount != null ? Number(receipt.amount) : Number(payment?.amount ?? 0)
+  const snapSalePrice = receipt.sale_price != null ? Number(receipt.sale_price)
+    : (sale?.sale_price != null ? Number(sale.sale_price) : null)
+
   let totalPaid = 0
-  let outstanding: number | null = null
+  let outstanding: number | null = receipt.outstanding_at_issue != null ? Number(receipt.outstanding_at_issue) : null
   let nextInstallment: any = null
 
   if (saleId) {
@@ -34,8 +38,10 @@ export default async function PublicReceiptPage({
       admin.from('payments').select('amount').eq('sale_id', saleId),
       admin.from('payment_schedules').select('installment_number, amount, paid_amount, due_date').eq('sale_id', saleId).neq('status', 'paid').order('installment_number').limit(1),
     ])
-    totalPaid = (pays ?? []).reduce((s: number, p: any) => s + Number(p.amount), 0)
-    if (sale?.sale_price) outstanding = Math.max(0, Number(sale.sale_price) - totalPaid)
+    const livePaid = (pays ?? []).reduce((s: number, p: any) => s + Number(p.amount), 0)
+    // Total paid at issue = snapshot sale price − snapshot outstanding, when the snapshot exists
+    totalPaid = (snapSalePrice != null && outstanding != null) ? (snapSalePrice - outstanding) : livePaid
+    if (outstanding === null && snapSalePrice != null) outstanding = Math.max(0, snapSalePrice - livePaid)
     if (schedules && schedules.length > 0) nextInstallment = schedules[0]
   }
 
@@ -47,9 +53,9 @@ export default async function PublicReceiptPage({
   const accountName    = process.env.NEXT_PUBLIC_ACCOUNT_NAME    ?? 'Vita Nova Group Ltd'
   const accountNo      = process.env.NEXT_PUBLIC_ACCOUNT_NO      ?? ''
 
-  const propertyLabel = property
+  const propertyLabel = receipt.property_label ?? (property
     ? `${property.estate_name}${property.plot_number ? ` — Plot ${property.plot_number}` : ''}${property.plot_size ? ` (${property.plot_size})` : ''}`
-    : null
+    : null)
 
   return (
     <div className="min-h-screen bg-gray-100 py-8 px-4">
@@ -96,7 +102,7 @@ export default async function PublicReceiptPage({
             {/* Amount Paid */}
             <div className="bg-gray-900 rounded-xl px-6 py-5 text-center">
               <p className="text-xs font-semibold text-gray-300 uppercase tracking-wider">Amount Paid</p>
-              <p className="text-4xl font-black text-white mt-1">{formatCurrency(payment?.amount ?? 0)}</p>
+              <p className="text-4xl font-black text-white mt-1">{formatCurrency(snapAmount)}</p>
             </div>
 
             {/* Property */}
@@ -104,7 +110,7 @@ export default async function PublicReceiptPage({
               <div className="bg-gray-50 rounded-xl p-5 border border-gray-200">
                 <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Property</p>
                 <p className="font-semibold text-gray-900">{propertyLabel}</p>
-                {sale?.sale_price && <p className="text-sm text-gray-500 mt-1">Sale Price: {formatCurrency(sale.sale_price)}</p>}
+                {snapSalePrice != null && <p className="text-sm text-gray-500 mt-1">Sale Price: {formatCurrency(snapSalePrice)}</p>}
               </div>
             )}
 
@@ -113,7 +119,7 @@ export default async function PublicReceiptPage({
               <div className="rounded-xl overflow-hidden border border-gray-100">
                 <div className="bg-gray-900 text-white px-4 py-2.5 text-xs font-bold uppercase tracking-wider">Account Summary</div>
                 <div className="divide-y divide-gray-100 text-sm">
-                  <div className="flex justify-between px-4 py-3"><span className="text-gray-500">Sale Price</span><span className="font-medium">{formatCurrency(sale?.sale_price ?? 0)}</span></div>
+                  <div className="flex justify-between px-4 py-3"><span className="text-gray-500">Sale Price</span><span className="font-medium">{formatCurrency(snapSalePrice ?? 0)}</span></div>
                   <div className="flex justify-between px-4 py-3"><span className="text-gray-500">Total Paid To Date</span><span className="font-semibold text-green-600">{formatCurrency(totalPaid)}</span></div>
                   <div className="flex justify-between px-4 py-3 bg-red-50"><span className="font-bold text-gray-900">Outstanding Balance</span><span className="font-bold text-red-600 text-base">{formatCurrency(outstanding)}</span></div>
                 </div>

@@ -142,10 +142,13 @@ export interface DashboardStats {
   total_clients: number
   total_properties: number
   properties_sold: number
-  total_revenue: number
-  outstanding_balance: number
+  total_revenue: number            // contracted sale value (revenue basis)
+  outstanding_balance: number      // per-sale clamped, never negative
   invoices_sent: number
   overdue_invoices: number
+  total_collected?: number         // total payments received
+  invoiced_value?: number          // non-draft invoice value (reference)
+  total_payments?: number          // count of payment records
 }
 
 export interface MonthlyData {

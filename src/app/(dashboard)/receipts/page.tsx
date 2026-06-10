@@ -1,31 +1,61 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import { Receipt, Download, Send, MessageCircle, Link2, Check } from 'lucide-react'
 import { createClient } from '@/lib/supabase/browser'
 import { PageLoader } from '@/components/ui/Spinner'
 import { Button } from '@/components/ui/Button'
+import { Pagination } from '@/components/ui/Pagination'
 import { formatCurrency, formatDate } from '@/lib/utils'
+
+const PAGE_SIZE = 50
 
 export default function ReceiptsPage() {
   const [receipts, setReceipts]   = useState<any[]>([])
   const [loading, setLoading]     = useState(true)
   const [search, setSearch]       = useState('')
+  const [debounced, setDebounced] = useState('')
+  const [page, setPage]           = useState(0)
+  const [total, setTotal]         = useState(0)
   const [sending, setSending]     = useState<string | null>(null)
   const [sendingWA, setSendingWA] = useState<string | null>(null)
   const [copied, setCopied]       = useState<string | null>(null)
   const supabase = createClient()
 
   useEffect(() => {
-    const load = async () => {
-      const { data } = await supabase
-        .from('receipts')
-        .select('*, client:clients(client_name, email, phone), payment:payments(amount, payment_date, payment_method, reference_number, sale_id, sale:sales(sale_price, property:properties(estate_name, plot_number, plot_size)))')
-        .order('created_at', { ascending: false })
-      setReceipts(data ?? [])
-      setLoading(false)
+    const t = setTimeout(() => { setDebounced(search.trim()); setPage(0) }, 350)
+    return () => clearTimeout(t)
+  }, [search])
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    // Resolve client-name matches so search spans the whole table
+    let clientIds: string[] = []
+    if (debounced) {
+      const { data: cl } = await supabase.from('clients').select('id').ilike('client_name', `%${debounced}%`).limit(500)
+      clientIds = (cl ?? []).map(c => c.id)
     }
-    load()
-  }, []) // eslint-disable-line
+
+    let query = supabase
+      .from('receipts')
+      .select('*, client:clients(client_name, email, phone), payment:payments(amount, payment_date, payment_method, reference_number, sale_id, sale:sales(sale_price, property:properties(estate_name, plot_number, plot_size)))', { count: 'exact' })
+
+    if (debounced) {
+      const orParts = [`receipt_number.ilike.%${debounced}%`]
+      if (clientIds.length) orParts.push(`client_id.in.(${clientIds.join(',')})`)
+      query = query.or(orParts.join(','))
+    }
+
+    const from = page * PAGE_SIZE
+    const { data, count } = await query
+      .order('created_at', { ascending: false })
+      .range(from, from + PAGE_SIZE - 1)
+
+    setReceipts(data ?? [])
+    setTotal(count ?? 0)
+    setLoading(false)
+  }, [debounced, page]) // eslint-disable-line
+
+  useEffect(() => { load() }, [load])
 
   const buildReceiptPayload = async (receipt: any) => {
     const payment = receipt.payment
@@ -38,13 +68,20 @@ export default function ReceiptsPage() {
     let next_installment_amount: number | undefined
     let next_installment_due: string | undefined
 
+    // Prefer the immutable snapshot (migration 013); fall back to live compute for legacy receipts
+    const snapSalePrice = receipt.sale_price != null ? Number(receipt.sale_price)
+      : (sale?.sale_price != null ? Number(sale.sale_price) : undefined)
+    if (receipt.outstanding_at_issue != null) outstanding = Number(receipt.outstanding_at_issue)
+
     if (saleId) {
       const [{ data: pays }, { data: nextInst }] = await Promise.all([
         supabase.from('payments').select('amount').eq('sale_id', saleId),
         supabase.from('payment_schedules').select('installment_number, amount, paid_amount, due_date').eq('sale_id', saleId).neq('status', 'paid').order('installment_number').limit(1),
       ])
-      total_paid = (pays ?? []).reduce((s, p) => s + Number(p.amount), 0)
-      if (sale?.sale_price) outstanding = Math.max(0, Number(sale.sale_price) - total_paid)
+      const livePaid = (pays ?? []).reduce((s, p) => s + Number(p.amount), 0)
+      // Total paid at issue = snapshot sale price − snapshot outstanding, when the snapshot exists
+      total_paid = (snapSalePrice != null && outstanding != null) ? (snapSalePrice - outstanding) : livePaid
+      if (outstanding == null && snapSalePrice != null) outstanding = Math.max(0, snapSalePrice - livePaid)
       if (nextInst && nextInst.length > 0) {
         const n = nextInst[0]
         next_installment_number = n.installment_number
@@ -56,7 +93,7 @@ export default function ReceiptsPage() {
     return {
       receipt_number: receipt.receipt_number,
       payment_date: payment?.payment_date ?? '',
-      amount: Number(payment?.amount ?? 0),
+      amount: receipt.amount != null ? Number(receipt.amount) : Number(payment?.amount ?? 0),
       payment_method: payment?.payment_method,
       reference_number: payment?.reference_number,
       client_name: receipt.client?.client_name ?? '',
@@ -65,9 +102,9 @@ export default function ReceiptsPage() {
       property_name: sale?.property?.estate_name,
       plot_number: sale?.property?.plot_number,
       plot_size: sale?.property?.plot_size,
-      sale_price: sale?.sale_price ? Number(sale.sale_price) : undefined,
+      sale_price: snapSalePrice,
       total_paid,
-      outstanding,
+      outstanding: outstanding ?? undefined,
       next_installment_number,
       next_installment_amount,
       next_installment_due,
@@ -130,23 +167,12 @@ export default function ReceiptsPage() {
     }
   }
 
-  if (loading) return <PageLoader />
-
-  const filtered = receipts.filter(r => {
-    const q = search.toLowerCase()
-    if (!q) return true
-    return (
-      r.receipt_number?.toLowerCase().includes(q) ||
-      r.client?.client_name?.toLowerCase().includes(q)
-    )
-  })
-
   return (
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Receipts</h1>
-          <p className="text-sm text-gray-500">{receipts.length} total receipts</p>
+          <p className="text-sm text-gray-500">{total.toLocaleString()} total receipts</p>
         </div>
       </div>
 
@@ -158,7 +184,9 @@ export default function ReceiptsPage() {
       />
 
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-        {filtered.length === 0 ? (
+        {loading ? (
+          <div className="py-16"><PageLoader /></div>
+        ) : receipts.length === 0 ? (
           <div className="text-center py-16">
             <Receipt size={40} className="mx-auto text-gray-300 mb-3" />
             <p className="text-gray-500">No receipts found</p>
@@ -177,7 +205,7 @@ export default function ReceiptsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {filtered.map(r => (
+                {receipts.map(r => (
                   <tr key={r.id} className="hover:bg-gray-50">
                     <td className="px-4 py-3 font-mono text-xs text-gray-700">{r.receipt_number}</td>
                     <td className="px-4 py-3">
@@ -209,6 +237,7 @@ export default function ReceiptsPage() {
                 ))}
               </tbody>
             </table>
+            <Pagination page={page} pageSize={PAGE_SIZE} total={total} onPageChange={setPage} />
           </div>
         )}
       </div>

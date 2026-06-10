@@ -9,15 +9,19 @@ import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
 import { ClientForm } from '@/components/clients/ClientForm'
 import { PageLoader } from '@/components/ui/Spinner'
+import { Pagination } from '@/components/ui/Pagination'
 import { formatDate } from '@/lib/utils'
 import { exportToCSV, exportToXLSX, parseFileToRows } from '@/lib/csv'
 
 interface ImportResult { success: number; failed: number; errors: string[] }
 
 export default function ClientsPage() {
+  const PAGE_SIZE = 50
   const [clients, setClients]     = useState<Client[]>([])
-  const [filtered, setFiltered]   = useState<Client[]>([])
   const [search, setSearch]       = useState('')
+  const [debounced, setDebounced] = useState('')
+  const [page, setPage]           = useState(0)
+  const [total, setTotal]         = useState(0)
   const [loading, setLoading]     = useState(true)
   const [showModal, setShowModal] = useState(false)
   const [editing, setEditing]     = useState<Client | null>(null)
@@ -26,24 +30,33 @@ export default function ClientsPage() {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const supabase = createClient()
 
+  useEffect(() => {
+    const t = setTimeout(() => { setDebounced(search.trim()); setPage(0) }, 350)
+    return () => clearTimeout(t)
+  }, [search])
+
   const fetchClients = useCallback(async () => {
-    const { data } = await supabase.from('clients').select('*').order('created_at', { ascending: false })
+    setLoading(true)
+    let query = supabase.from('clients').select('*', { count: 'exact' })
+    if (debounced) {
+      query = query.or(
+        `client_name.ilike.%${debounced}%,email.ilike.%${debounced}%,company_name.ilike.%${debounced}%,phone.ilike.%${debounced}%`
+      )
+    }
+    const from = page * PAGE_SIZE
+    const { data, count } = await query.order('created_at', { ascending: false }).range(from, from + PAGE_SIZE - 1)
     setClients((data ?? []) as Client[])
-    setFiltered((data ?? []) as Client[])
+    setTotal(count ?? 0)
     setLoading(false)
-  }, []) // eslint-disable-line
+  }, [debounced, page]) // eslint-disable-line
 
   useEffect(() => { fetchClients() }, [fetchClients])
 
-  useEffect(() => {
-    const q = search.toLowerCase()
-    setFiltered(clients.filter(c =>
-      c.client_name.toLowerCase().includes(q) ||
-      c.email.toLowerCase().includes(q) ||
-      (c.company_name ?? '').toLowerCase().includes(q) ||
-      (c.phone ?? '').includes(q)
-    ))
-  }, [search, clients])
+  // Export pulls ALL clients (not just the current page) so nothing is lost
+  const fetchAllClients = async (): Promise<Client[]> => {
+    const { data } = await supabase.from('clients').select('*').order('created_at', { ascending: false })
+    return (data ?? []) as Client[]
+  }
 
   const handleDelete = async (id: string) => {
     if (!confirm('Delete this client? This cannot be undone.')) return
@@ -52,7 +65,7 @@ export default function ClientsPage() {
   }
 
   // ── Export ──────────────────────────────────────────────────────────────────
-  const exportRows = () => clients.map(c => ({
+  const exportRows = (rows: Client[]) => rows.map(c => ({
     'Full Name':    c.client_name,
     'Company':      c.company_name ?? '',
     'Email':        c.email,
@@ -114,15 +127,13 @@ export default function ClientsPage() {
     }
   }
 
-  if (loading) return <PageLoader />
-
   return (
     <div className="space-y-5">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Clients</h1>
-          <p className="text-sm text-gray-500">{clients.length} total clients</p>
+          <p className="text-sm text-gray-500">{total.toLocaleString()} total clients</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           {/* Import */}
@@ -136,11 +147,11 @@ export default function ClientsPage() {
               <Download size={14} /> Export
             </Button>
             <div className="absolute right-0 top-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-10 hidden group-hover:block min-w-[160px]">
-              <button onClick={() => exportToCSV(exportRows(), 'clients')}
+              <button onClick={async () => exportToCSV(exportRows(await fetchAllClients()), 'clients')}
                 className="flex items-center gap-2 w-full px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50">
                 <FileSpreadsheet size={14} /> Export CSV
               </button>
-              <button onClick={() => exportToXLSX(exportRows(), 'clients')}
+              <button onClick={async () => exportToXLSX(exportRows(await fetchAllClients()), 'clients')}
                 className="flex items-center gap-2 w-full px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50">
                 <FileSpreadsheet size={14} /> Export Excel
               </button>
@@ -186,7 +197,9 @@ export default function ClientsPage() {
 
       {/* Table */}
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-        {filtered.length === 0 ? (
+        {loading ? (
+          <div className="py-16"><PageLoader /></div>
+        ) : clients.length === 0 ? (
           <div className="text-center py-16">
             <User size={40} className="mx-auto text-gray-300 mb-3" />
             <p className="text-gray-500 font-medium">No clients found</p>
@@ -207,7 +220,7 @@ export default function ClientsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {filtered.map(client => (
+                {clients.map(client => (
                   <tr key={client.id} className="hover:bg-gray-50 transition-colors">
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
@@ -239,6 +252,7 @@ export default function ClientsPage() {
                 ))}
               </tbody>
             </table>
+            <Pagination page={page} pageSize={PAGE_SIZE} total={total} onPageChange={setPage} />
           </div>
         )}
       </div>

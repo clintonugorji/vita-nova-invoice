@@ -41,9 +41,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const sale = payment?.sale
   const saleId = payment?.sale_id
 
-  // Compute outstanding + next installment for the email body
+  // Prefer the immutable snapshot (migration 013); fall back to live compute for legacy receipts
+  const snapSalePrice = (receipt as any).sale_price != null ? Number((receipt as any).sale_price)
+    : (sale?.sale_price != null ? Number(sale.sale_price) : null)
   let totalPaid = 0
-  let outstanding: number | null = null
+  let outstanding: number | null = (receipt as any).outstanding_at_issue != null ? Number((receipt as any).outstanding_at_issue) : null
   let nextInstallment: any = null
 
   if (saleId) {
@@ -51,8 +53,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       supabase.from('payments').select('amount').eq('sale_id', saleId),
       supabase.from('payment_schedules').select('installment_number, amount, paid_amount, due_date').eq('sale_id', saleId).neq('status', 'paid').order('installment_number').limit(1),
     ])
-    totalPaid = (pays ?? []).reduce((s, p) => s + Number(p.amount), 0)
-    if (sale?.sale_price) outstanding = Math.max(0, Number(sale.sale_price) - totalPaid)
+    const livePaid = (pays ?? []).reduce((s, p) => s + Number(p.amount), 0)
+    totalPaid = (snapSalePrice != null && outstanding != null) ? (snapSalePrice - outstanding) : livePaid
+    if (outstanding === null && snapSalePrice != null) outstanding = Math.max(0, snapSalePrice - livePaid)
     if (schedules && schedules.length > 0) nextInstallment = schedules[0]
   }
 
@@ -60,7 +63,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const esc = (s: string) => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')
   const clientName = esc((receipt.client as any)?.client_name ?? '')
   const property = sale?.property
-  const propertyLabel = property ? `${esc(property.estate_name ?? '')}${property.plot_number ? ` — Plot ${esc(property.plot_number)}` : ''}${property.plot_size ? ` (${esc(property.plot_size)})` : ''}` : ''
+  const propertyLabel = (receipt as any).property_label
+    ? esc((receipt as any).property_label)
+    : (property ? `${esc(property.estate_name ?? '')}${property.plot_number ? ` — Plot ${esc(property.plot_number)}` : ''}${property.plot_size ? ` (${esc(property.plot_size)})` : ''}` : '')
 
   const html = `
     <div style="font-family: sans-serif; max-width: 640px; margin: 0 auto; color:#111827;">
@@ -74,7 +79,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
         <div style="background:#fffbeb; border:1px solid #fcd34d; border-radius:8px; padding:16px; margin:20px 0;">
           <p style="margin:0; font-size:12px; color:#92400e; font-weight:600;">AMOUNT RECEIVED</p>
-          <p style="margin:4px 0 0; font-size:24px; font-weight:bold; color:#111827;">${fmt(Number(payment?.amount ?? 0))}</p>
+          <p style="margin:4px 0 0; font-size:24px; font-weight:bold; color:#111827;">${fmt((receipt as any).amount != null ? Number((receipt as any).amount) : Number(payment?.amount ?? 0))}</p>
           <p style="margin:6px 0 0; font-size:12px; color:#6b7280;">on ${esc(payment?.payment_date ?? '')}</p>
         </div>
 
@@ -86,7 +91,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
         ${outstanding !== null ? `
         <table style="width:100%; border-collapse:collapse; margin:16px 0; font-size:13px;">
-          <tr><td style="padding:6px 0; color:#6b7280;">Sale Price</td><td style="text-align:right; font-weight:600;">${fmt(Number(sale?.sale_price ?? 0))}</td></tr>
+          <tr><td style="padding:6px 0; color:#6b7280;">Sale Price</td><td style="text-align:right; font-weight:600;">${fmt(snapSalePrice ?? 0)}</td></tr>
           <tr><td style="padding:6px 0; color:#6b7280;">Total Paid To Date</td><td style="text-align:right; font-weight:600; color:#16a34a;">${fmt(totalPaid)}</td></tr>
           <tr style="border-top:1px solid #e5e7eb;"><td style="padding:10px 0; color:#111827; font-weight:700;">Outstanding Balance</td><td style="text-align:right; font-weight:700; color:#dc2626; font-size:15px;">${fmt(outstanding)}</td></tr>
         </table>` : ''}
@@ -124,6 +129,14 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err)
     console.error('Email send error:', msg)
+    // Record the failed attempt so delivery can be audited
+    await supabase.from('email_history').insert({
+      recipient_email: clientEmail,
+      subject: `Receipt ${receipt.receipt_number}`,
+      type: 'receipt',
+      reference_id: id,
+      status: 'failed',
+    })
     return NextResponse.json({ error: msg }, { status: 500 })
   }
 

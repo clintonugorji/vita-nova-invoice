@@ -85,6 +85,14 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const { logError } = await import('@/lib/logger')
     logError('Invoice email send failed', err, { invoiceId: id, userId: user.id })
     const msg = err instanceof Error ? err.message : String(err)
+    // Record the failed attempt so delivery can be audited
+    await supabase.from('email_history').insert({
+      recipient_email: clientEmail,
+      subject: `Invoice ${invoice.invoice_number}`,
+      type: 'invoice',
+      reference_id: id,
+      status: 'failed',
+    })
     return NextResponse.json({ error: msg }, { status: 500 })
   }
 

@@ -27,68 +27,46 @@ export default function DashboardPage() {
 
   useEffect(() => {
     const load = async () => {
-      // Auto-overdue is handled by a Supabase pg_cron job hourly — no per-page-load update needed
+      // Auto-overdue is handled by a Supabase pg_cron job hourly — no per-page-load update needed.
+      // Aggregates are computed server-side in one pass (dashboard_stats / dashboard_monthly)
+      // instead of pulling every payment/invoice into the browser — correct AND scalable.
       const [
-        { count: totalClients },
-        { count: totalProperties },
-        { count: propertiesSold },
-        { data: salesData },
-        { data: allPaymentsData },
-        { count: invoicesSent },
+        { data: statsData },
+        { data: monthly },
         { data: overdueData },
         { data: recentPay },
-        { count: paymentsCount },
       ] = await Promise.all([
-        supabase.from('clients').select('*', { count: 'exact', head: true }),
-        supabase.from('properties').select('*', { count: 'exact', head: true }),
-        supabase.from('properties').select('*', { count: 'exact', head: true }).eq('status', 'sold'),
-        // Use invoice_with_totals view — VAT-inclusive revenue calculation
-        supabase.from('invoice_with_totals').select('total_due, invoice_date').neq('status', 'draft'),
-        supabase.from('payments').select('amount, payment_date'),
-        supabase.from('invoices').select('*', { count: 'exact', head: true }).neq('status', 'draft'),
+        supabase.rpc('dashboard_stats'),
+        supabase.rpc('dashboard_monthly', { p_months: 6 }),
         supabase.from('invoices').select('*, client:clients(client_name, email)').eq('status', 'overdue').limit(5),
         supabase.from('payments').select('*, sale:sales(sale_price, client:clients(client_name), property:properties(estate_name, plot_number))').order('created_at', { ascending: false }).limit(5),
-        supabase.from('payments').select('*', { count: 'exact', head: true }),
       ])
 
-      // Revenue & outstanding now correctly include VAT
-      const totalRevenue = (salesData ?? []).reduce((s: number, r: any) => s + Number(r.total_due), 0)
-      const totalPaid    = (allPaymentsData ?? []).reduce((s, r) => s + Number(r.amount), 0)
-
+      const s: any = statsData ?? {}
       setStats({
-        total_clients: totalClients ?? 0,
-        total_properties: totalProperties ?? 0,
-        properties_sold: propertiesSold ?? 0,
-        total_revenue: totalRevenue,
-        outstanding_balance: totalRevenue - totalPaid,
-        invoices_sent: invoicesSent ?? 0,
-        overdue_invoices: (overdueData ?? []).length,
+        total_clients: s.total_clients ?? 0,
+        total_properties: s.total_properties ?? 0,
+        properties_sold: s.properties_sold ?? 0,
+        total_revenue: Number(s.total_contract_value ?? 0),
+        outstanding_balance: Number(s.outstanding_balance ?? 0),
+        invoices_sent: s.invoices_sent ?? 0,
+        overdue_invoices: s.overdue_invoices ?? 0,
+        total_collected: Number(s.total_collected ?? 0),
+        invoiced_value: Number(s.invoiced_value ?? 0),
+        total_payments: s.total_payments ?? 0,
       })
 
-      setTotalPaymentsCount(paymentsCount ?? 0)
+      setTotalPaymentsCount(s.total_payments ?? 0)
 
-      // Build real monthly chart data from actual sales + payments
-      const chartMonths = Array.from({ length: 6 }, (_, i) => {
-        const d = new Date()
-        d.setDate(1)
-        d.setMonth(d.getMonth() - (5 - i))
-        return d
-      })
-
-      setMonthlyData(chartMonths.map(d => {
-        const y = d.getFullYear()
-        const m = d.getMonth()
-        const label = d.toLocaleString('en', { month: 'short', year: '2-digit' })
-
-        const monthRevenue = (salesData ?? [])
-          .filter((s: any) => { const sd = new Date(s.invoice_date); return sd.getFullYear() === y && sd.getMonth() === m })
-          .reduce((sum: number, s: any) => sum + Number(s.total_due), 0)
-
-        const monthPayments = (allPaymentsData ?? [])
-          .filter(p => { const pd = new Date(p.payment_date); return pd.getFullYear() === y && pd.getMonth() === m })
-          .reduce((sum, p) => sum + Number(p.amount), 0)
-
-        return { month: label, revenue: monthRevenue, payments: monthPayments, outstanding: monthRevenue - monthPayments }
+      setMonthlyData((monthly ?? []).map((row: any) => {
+        const revenue = Number(row.revenue)
+        const collected = Number(row.collected)
+        return {
+          month: new Date(row.month).toLocaleString('en', { month: 'short', year: '2-digit' }),
+          revenue,
+          payments: collected,
+          outstanding: Math.max(0, revenue - collected),
+        }
       }))
 
       setOverdueInvoices((overdueData ?? []) as Invoice[])
