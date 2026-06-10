@@ -250,7 +250,6 @@ export async function generateInvoicePDF(invoice: Invoice, options?: { returnBas
   doc.setLineWidth(0.3)
   doc.line(20, ty + 9, pageW - 20, ty + 9)
 
-  const colW = (pageW - 40) / (sortCode ? 4 : 3)
   const labelY = ty + 15
   const valueY = ty + 21
 
@@ -261,16 +260,26 @@ export async function generateInvoicePDF(invoice: Invoice, options?: { returnBas
     ...(sortCode ? [['SORT CODE', sortCode]] : []),
   ]
 
+  // Account name is the longest value — give it the widest column,
+  // and shrink any value that would still overflow into its neighbour.
+  const colWeights = sortCode ? [0.20, 0.40, 0.22, 0.18] : [0.24, 0.46, 0.30]
+  let cx = 20
   bankCols.forEach(([label, value], i) => {
-    const cx = 20 + i * colW
+    const w = (pageW - 40) * colWeights[i]
     doc.setFontSize(7)
     doc.setFont('helvetica', 'bold')
     doc.setTextColor(...BRAND_MID)
     doc.text(label, cx, labelY)
-    doc.setFontSize(9)
+    let valueSize = 9
+    doc.setFontSize(valueSize)
     doc.setFont('helvetica', 'bold')
+    while (valueSize > 6 && doc.getTextWidth(value) > w - 4) {
+      valueSize -= 0.5
+      doc.setFontSize(valueSize)
+    }
     doc.setTextColor(...BRAND_DARK)
     doc.text(value, cx, valueY)
+    cx += w
   })
 
   ty += sortCode ? 42 : 36

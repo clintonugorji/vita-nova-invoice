@@ -257,10 +257,16 @@ export async function generateReceiptPDF(data: ReceiptData, options?: { returnBa
   doc.setFont('helvetica', 'bold')
   doc.setTextColor(...BRAND_MID)
   doc.text('FOR FURTHER PAYMENTS, TRANSFER TO:', 18, bankY + 5)
-  doc.setFontSize(10)
   doc.setFont('helvetica', 'bold')
   doc.setTextColor(...BRAND_DARK)
-  doc.text(`${bankName}  —  ${accountName}  —  Acc: ${accountNumber}`, 18, bankY + 12)
+  const bankLine = `${bankName}  —  ${accountName}  —  Acc: ${accountNumber}`
+  let bankSize = 10
+  doc.setFontSize(bankSize)
+  while (bankSize > 7 && doc.getTextWidth(bankLine) > pageW - 36) {
+    bankSize -= 0.5
+    doc.setFontSize(bankSize)
+  }
+  doc.text(bankLine, 18, bankY + 12)
 
   // ── FOOTER ───────────────────────────────────────────────────────────────────
   doc.setFillColor(...BRAND_DARK)
