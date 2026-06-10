@@ -89,7 +89,7 @@ export function InvoiceForm({ defaultValues, preselectedClientId, preselectedSal
     const load = async () => {
       const [{ data: c }, { data: s }] = await Promise.all([
         supabase.from('clients').select('id, client_name').order('client_name'),
-        supabase.from('sales').select('id, sale_price, client_id, property:properties(estate_name, plot_number)').order('created_at', { ascending: false }),
+        supabase.from('sales').select('id, sale_price, client_id, property:properties(estate_name, plot_number)').is('deleted_at', null).order('created_at', { ascending: false }),
       ])
       setClients((c ?? []) as any)
       setSales((s ?? []) as any)

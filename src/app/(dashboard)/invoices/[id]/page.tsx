@@ -38,6 +38,7 @@ export default function InvoiceDetailPage() {
       .from('invoices')
       .select('*, client:clients(*), sale:sales(*, property:properties(*))')
       .eq('id', id)
+      .is('deleted_at', null)
       .single()
     if (data) {
       const { data: items } = await supabase.from('invoice_items').select('*').eq('invoice_id', id)
@@ -135,9 +136,16 @@ export default function InvoiceDetailPage() {
 
   // ── Delete invoice ─────────────────────────────────────────────────────────
   const handleDelete = async () => {
-    if (!confirm('Delete this invoice permanently? This cannot be undone.')) return
-    await supabase.from('invoice_items').delete().eq('invoice_id', id)
-    await supabase.from('invoices').delete().eq('id', id)
+    const isDraft = invoice?.status === 'draft'
+    if (!confirm(isDraft
+      ? 'Delete this draft invoice permanently? This cannot be undone.'
+      : 'Archive this invoice? Issued invoices are kept for audit and only hidden from lists.')) return
+    if (isDraft) {
+      await supabase.from('invoice_items').delete().eq('invoice_id', id)
+      await supabase.from('invoices').delete().eq('id', id)
+    } else {
+      await supabase.from('invoices').update({ deleted_at: new Date().toISOString() }).eq('id', id)
+    }
     router.push('/invoices')
   }
 
@@ -171,7 +179,9 @@ export default function InvoiceDetailPage() {
             </Button>
           )}
           <Button variant="outline" size="sm" onClick={printInvoice}><Printer size={14} /> Print</Button>
-          <Button variant="outline" size="sm" onClick={() => setShowEdit(true)}><Edit2 size={14} /> Edit</Button>
+          {invoice.status === 'draft' && (
+            <Button variant="outline" size="sm" onClick={() => setShowEdit(true)}><Edit2 size={14} /> Edit</Button>
+          )}
           <Button variant="outline" size="sm" loading={sendingEmail} onClick={sendEmail}><Send size={14} /> Email</Button>
           <Button variant="outline" size="sm" loading={sendingWA} onClick={sendWhatsApp}
             className="border-green-300 text-green-700 hover:bg-green-50">

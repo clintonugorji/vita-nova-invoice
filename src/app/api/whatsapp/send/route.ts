@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { sendWhatsAppTemplate, normalizePhone, WA_TEMPLATES, WaTemplateKey } from '@/lib/whatsapp'
 import { rateLimit } from '@/lib/rate-limit'
+import { calculateInvoiceTotals } from '@/lib/utils'
 
 export async function POST(req: NextRequest) {
   if (!process.env.WHATSAPP_ACCESS_TOKEN) {
@@ -55,9 +56,8 @@ export async function POST(req: NextRequest) {
     resolvedClientId = invoice.client_id
 
     const items = (invoice.items as any[]) ?? []
-    const subtotal = items.reduce((s: number, i: any) => s + Number(i.quantity) * Number(i.unit_price), 0)
-    const discounted = subtotal - Number(invoice.discount ?? 0)
-    const total = discounted + (discounted * Number(invoice.vat_rate ?? 0) / 100)
+    const parsedItems = items.map((i: any) => ({ quantity: Number(i.quantity), unit_price: Number(i.unit_price) }))
+    const { total } = calculateInvoiceTotals(parsedItems, Number(invoice.vat_rate ?? 0), Number(invoice.discount ?? 0))
 
     if (templateKey === 'invoice') {
       params = WA_TEMPLATES.invoice.params(clientName, invoice.invoice_number, total, invoice.due_date)

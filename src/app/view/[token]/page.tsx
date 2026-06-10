@@ -14,6 +14,7 @@ export default async function PublicInvoicePage({
     .from('invoices')
     .select('*, client:clients(*), sale:sales(*, property:properties(*)), items:invoice_items(*)')
     .eq('public_token', token)
+    .is('deleted_at', null)
     .single()
 
   if (!invoice) notFound()

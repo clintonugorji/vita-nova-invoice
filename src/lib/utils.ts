@@ -33,16 +33,31 @@ export function formatDateInput(date: string | Date): string {
   return new Date(date).toISOString().split('T')[0]
 }
 
+/**
+ * Canonical invoice-total calculation — the single JS source of truth.
+ * Mirrors the SQL `invoice_with_totals` view and `mark_invoice_paid` exactly:
+ *   discounted = GREATEST(subtotal - discount, 0)
+ *   total      = discounted * (1 + vat/100)
+ * Computed in integer kobo to avoid float64 rounding drift on large naira values.
+ */
 export function calculateInvoiceTotals(
   items: { quantity: number; unit_price: number }[],
   vatRate: number,
   discount: number
 ) {
-  const subtotal = items.reduce((sum, item) => sum + item.quantity * item.unit_price, 0)
-  const discountAmount = discount
-  const vatAmount = ((subtotal - discountAmount) * vatRate) / 100
-  const total = subtotal - discountAmount + vatAmount
-  return { subtotal, discountAmount, vatAmount, total }
+  // Work in integer kobo (1 naira = 100 kobo)
+  const subtotalK = items.reduce((sum, item) => sum + Math.round(item.quantity * item.unit_price * 100), 0)
+  const discountK = Math.round(discount * 100)
+  const discountedK = Math.max(0, subtotalK - discountK)       // clamp matches SQL GREATEST(...,0)
+  const vatK = Math.round((discountedK * vatRate) / 100)
+  const totalK = discountedK + vatK
+
+  return {
+    subtotal:       subtotalK / 100,
+    discountAmount: Math.min(discountK, subtotalK) / 100,       // effective discount, never exceeds subtotal
+    vatAmount:      vatK / 100,
+    total:          totalK / 100,
+  }
 }
 
 export function getStatusColor(status: string): string {

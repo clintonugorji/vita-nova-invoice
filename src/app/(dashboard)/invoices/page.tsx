@@ -10,7 +10,7 @@ import { Modal } from '@/components/ui/Modal'
 import { PageLoader } from '@/components/ui/Spinner'
 import { Pagination } from '@/components/ui/Pagination'
 import { InvoiceForm } from '@/components/invoices/InvoiceForm'
-import { formatCurrency, formatDate } from '@/lib/utils'
+import { formatCurrency, formatDate, calculateInvoiceTotals } from '@/lib/utils'
 
 const STATUS_FILTERS = ['all', 'draft', 'sent', 'paid', 'overdue'] as const
 const PAGE_SIZE = 50
@@ -49,6 +49,7 @@ export default function InvoicesPage() {
     let query = supabase
       .from('invoices')
       .select('*, client:clients(client_name, email), items:invoice_items(*)', { count: 'exact' })
+      .is('deleted_at', null)
 
     if (statusFilter !== 'all') query = query.eq('status', statusFilter)
     if (debounced) {
@@ -125,9 +126,8 @@ export default function InvoicesPage() {
                 <tbody className="divide-y divide-gray-100">
                   {invoices.map(inv => {
                     const items = (inv.items as any[]) ?? []
-                    const subtotal = items.reduce((s: number, i: any) => s + (Number(i.quantity) * Number(i.unit_price)), 0)
-                    const discounted = subtotal - Number(inv.discount ?? 0)
-                    const total = discounted + (discounted * Number(inv.vat_rate ?? 0) / 100)
+                    const parsed = items.map((i: any) => ({ quantity: Number(i.quantity), unit_price: Number(i.unit_price) }))
+                    const { total } = calculateInvoiceTotals(parsed, Number(inv.vat_rate ?? 0), Number(inv.discount ?? 0))
                     return (
                       <tr key={inv.id} className="hover:bg-gray-50">
                         <td className="px-4 py-3 font-mono text-xs text-gray-700">{inv.invoice_number}</td>
@@ -145,11 +145,16 @@ export default function InvoicesPage() {
                               <button className="p-1.5 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded"><Eye size={15} /></button>
                             </Link>
                             <button onClick={async () => {
-                              if (!confirm('Delete this invoice?')) return
-                              await supabase.from('invoice_items').delete().eq('invoice_id', inv.id)
-                              await supabase.from('invoices').delete().eq('id', inv.id)
+                              const isDraft = inv.status === 'draft'
+                              if (!confirm(isDraft ? 'Delete this draft invoice?' : 'Archive this invoice? Issued invoices are kept for audit and only hidden from lists.')) return
+                              if (isDraft) {
+                                await supabase.from('invoice_items').delete().eq('invoice_id', inv.id)
+                                await supabase.from('invoices').delete().eq('id', inv.id)
+                              } else {
+                                await supabase.from('invoices').update({ deleted_at: new Date().toISOString() }).eq('id', inv.id)
+                              }
                               fetchInvoices()
-                            }} className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded"><Trash2 size={15} /></button>
+                            }} className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded" title={inv.status === 'draft' ? 'Delete draft' : 'Archive invoice'}><Trash2 size={15} /></button>
                           </div>
                         </td>
                       </tr>

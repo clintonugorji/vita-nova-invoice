@@ -21,6 +21,7 @@ export default function SalesPage() {
     const { data } = await supabase
       .from('sales')
       .select('*, client:clients(client_name, email), property:properties(estate_name, plot_number), payments(amount)')
+      .is('deleted_at', null)
       .order('created_at', { ascending: false })
     setSales(data ?? [])
     setLoading(false)
@@ -80,11 +81,11 @@ export default function SalesPage() {
                           <button onClick={() => { setEditing(sale); setShowModal(true) }}
                             className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded"><Pencil size={15} /></button>
                           <button onClick={async () => {
-                            if (!confirm('Delete this sale? Associated payments and receipts will also be deleted.')) return
+                            if (!confirm('Archive this sale? It will be hidden from lists, but its payment and receipt history is preserved for audit.')) return
                             await supabase.from('properties').update({ status: 'available' }).eq('id', sale.property_id)
-                            await supabase.from('sales').delete().eq('id', sale.id)
+                            await supabase.from('sales').update({ deleted_at: new Date().toISOString() }).eq('id', sale.id)
                             fetchSales()
-                          }} className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded"><Trash2 size={15} /></button>
+                          }} className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded" title="Archive sale"><Trash2 size={15} /></button>
                         </div>
                       </td>
                     </tr>
