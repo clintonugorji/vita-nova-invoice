@@ -49,8 +49,8 @@ export function Sidebar({ role, open, onClose }: SidebarProps) {
           <img src="/logo.png" alt="Vita Nova Group" className="w-full h-full object-contain" />
         </div>
         <div>
-          <p className="text-sm font-bold text-white leading-tight">VNGFinance</p>
-          <p className="text-xs text-gray-400 leading-tight mt-0.5">Vita Nova Group</p>
+          <p className="text-sm font-bold text-white leading-tight">Vita Nova Group</p>
+          <p className="text-xs text-gray-400 leading-tight mt-0.5">Invoice System</p>
         </div>
       </div>
 

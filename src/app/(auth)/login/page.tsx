@@ -51,8 +51,8 @@ export default function LoginPage() {
               <img src="/logo.png" alt="Vita Nova Group" className="w-full h-full object-contain" />
             </div>
           </div>
-          <h1 className="text-xl font-bold text-gray-900">VNGFinance</h1>
-          <p className="text-sm text-gray-400 mt-1">Vita Nova Group — Finance Platform</p>
+          <h1 className="text-xl font-bold text-gray-900">Vita Nova Group</h1>
+          <p className="text-sm text-gray-400 mt-1">Invoice Management System</p>
         </div>
 
         {/* Form */}
