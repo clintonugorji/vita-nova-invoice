@@ -2,8 +2,8 @@ import type { Metadata } from 'next'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'Vita Nova Group Invoice',
-  description: 'Real Estate Invoice and Payment Management System',
+  title: 'VNGFinance — Vita Nova Group',
+  description: 'Real estate invoice, payment and receivables management by Vita Nova Group',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
