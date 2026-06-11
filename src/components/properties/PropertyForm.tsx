@@ -15,6 +15,7 @@ const schema = z.object({
   plot_size: z.string().optional(),
   selling_price: z.string().min(1, 'Price is required'),
   status: z.enum(['available', 'reserved', 'sold']),
+  total_units: z.string().optional(),
 })
 
 type FormData = z.infer<typeof schema>
@@ -38,6 +39,7 @@ export function PropertyForm({ defaultValues, onSuccess, onCancel }: PropertyFor
       plot_size: defaultValues?.plot_size ?? '',
       selling_price: defaultValues?.selling_price?.toString() ?? '',
       status: defaultValues?.status ?? 'available',
+      total_units: defaultValues?.total_units?.toString() ?? '',
     },
   })
 
@@ -45,7 +47,11 @@ export function PropertyForm({ defaultValues, onSuccess, onCancel }: PropertyFor
     setLoading(true)
     setError('')
     try {
-      const payload = { ...data, selling_price: parseFloat(data.selling_price) }
+      const totalUnits = data.total_units?.trim() ? parseInt(data.total_units, 10) : null
+      if (totalUnits !== null && (!Number.isInteger(totalUnits) || totalUnits < 1)) {
+        throw new Error('Total units must be a whole number of 1 or more, or left blank if unknown')
+      }
+      const payload = { ...data, selling_price: parseFloat(data.selling_price), total_units: totalUnits }
       let result
       if (defaultValues?.id) {
         const { data: updated, error } = await supabase.from('properties').update(payload).eq('id', defaultValues.id).select().single()
@@ -71,7 +77,15 @@ export function PropertyForm({ defaultValues, onSuccess, onCancel }: PropertyFor
         <Input label="Estate Name" {...register('estate_name')} error={errors.estate_name?.message} required />
         <Input label="Plot Number" {...register('plot_number')} error={errors.plot_number?.message} required />
         <Input label="Plot Size" {...register('plot_size')} placeholder="e.g. 648 sqm" />
-        <Input label="Selling Price (₦)" type="number" step="0.01" {...register('selling_price')} error={errors.selling_price?.message} required />
+        <Input label="Selling Price per Unit (₦)" type="number" step="0.01" {...register('selling_price')} error={errors.selling_price?.message} required />
+        <div className="sm:col-span-2">
+          <Input label="Total Units (leave blank if unknown)" type="number" min="1" step="1"
+            {...register('total_units')} placeholder="e.g. 20 — sales are unlimited until this is set" />
+          <p className="text-xs text-gray-400 mt-1">
+            With a number set, the property auto-marks “Sold” when all units have buyers and blocks further sales.
+            Blank means unknown — units can keep selling and you can fill this in later.
+          </p>
+        </div>
       </div>
       <Select label="Status" {...register('status')} options={[
         { value: 'available', label: 'Available' },

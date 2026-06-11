@@ -42,7 +42,7 @@ export default function PaymentsPage() {
 
     let query = supabase
       .from('payments')
-      .select('*, sale:sales(client:clients(client_name), property:properties(estate_name, plot_number))', { count: 'exact' })
+      .select('*, sale:sales(unit_number, client:clients(client_name), property:properties(estate_name, plot_number))', { count: 'exact' })
 
     if (debounced) {
       const orParts = [
@@ -131,7 +131,7 @@ export default function PaymentsPage() {
                     <tr key={p.id} className="hover:bg-gray-50">
                       <td className="px-4 py-3 font-medium text-gray-900">{(p.sale as any)?.client?.client_name ?? '—'}</td>
                       <td className="px-4 py-3 text-gray-600 hidden sm:table-cell">
-                        {(p.sale as any)?.property ? `${(p.sale as any).property.estate_name} — ${(p.sale as any).property.plot_number}` : '—'}
+                        {(p.sale as any)?.property ? `${(p.sale as any).property.estate_name} — ${(p.sale as any).property.plot_number}${(p.sale as any).unit_number ? ` — ${(p.sale as any).unit_number}` : ''}` : '—'}
                       </td>
                       <td className={`px-4 py-3 font-semibold ${Number(p.amount) < 0 ? 'text-red-600' : 'text-green-700'}`}>
                         {formatCurrency(p.amount)}

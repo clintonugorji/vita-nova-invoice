@@ -68,7 +68,7 @@ export default function SalesPage() {
                   return (
                     <tr key={sale.id} className="hover:bg-gray-50">
                       <td className="px-4 py-3 font-medium text-gray-900">{(sale.client as any)?.client_name}</td>
-                      <td className="px-4 py-3 text-gray-600 hidden sm:table-cell">{(sale.property as any)?.estate_name} — {(sale.property as any)?.plot_number}</td>
+                      <td className="px-4 py-3 text-gray-600 hidden sm:table-cell">{(sale.property as any)?.estate_name} — {(sale.property as any)?.plot_number}{sale.unit_number ? ` — ${sale.unit_number}` : ''}</td>
                       <td className="px-4 py-3 font-semibold text-gray-900">{formatCurrency(sale.sale_price)}</td>
                       <td className="px-4 py-3 text-green-600 hidden md:table-cell">{formatCurrency(paid)}</td>
                       <td className="px-4 py-3 text-red-500 hidden md:table-cell">{formatCurrency(outstanding)}</td>

@@ -76,7 +76,7 @@ export default function ClientProfilePage() {
         phone: client.phone,
         address: client.address,
         sales: sales.map(s => ({
-          property_label: `${(s.property as any)?.estate_name ?? 'Property'} — Plot ${(s.property as any)?.plot_number ?? '?'}`,
+          property_label: `${(s.property as any)?.estate_name ?? 'Property'} — ${(s.property as any)?.plot_number ?? '?'}${s.unit_number ? ` — Unit ${s.unit_number}` : ''}`,
           purchase_date: s.purchase_date,
           sale_price: Number(s.sale_price),
           payments: (s.payments ?? []).map(p => ({
@@ -150,7 +150,7 @@ export default function ClientProfilePage() {
                   <div key={sale.id} className="border border-gray-100 rounded-lg p-3">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <p className="font-medium text-sm text-gray-900">{(sale.property as any)?.estate_name} — Plot {(sale.property as any)?.plot_number}</p>
+                        <p className="font-medium text-sm text-gray-900">{(sale.property as any)?.estate_name} — {(sale.property as any)?.plot_number}{sale.unit_number ? ` — Unit ${sale.unit_number}` : ''}</p>
                         <p className="text-xs text-gray-400 mt-0.5">Purchased {formatDate(sale.purchase_date)}</p>
                       </div>
                       <Link href={`/sales/${sale.id}`}>

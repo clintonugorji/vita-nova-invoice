@@ -92,7 +92,7 @@ export default function SaleDetailPage() {
     }).select().single()
     if (error) { alert(error.message); return }
     const propLabel = (sale.property as any)?.estate_name
-      ? `${label} — ${(sale.property as any).estate_name}${(sale.property as any).plot_number ? ` Plot ${(sale.property as any).plot_number}` : ''}`
+      ? `${label} — ${(sale.property as any).estate_name}${(sale.property as any).plot_number ? ` ${(sale.property as any).plot_number}` : ''}${sale.unit_number ? ` Unit ${sale.unit_number}` : ''}`
       : label
     await supabase.from('invoice_items').insert({
       invoice_id: invoice.id,
@@ -112,7 +112,7 @@ export default function SaleDetailPage() {
         <div className="flex-1">
           <h1 className="text-2xl font-bold text-gray-900">Sale Detail</h1>
           <p className="text-sm text-gray-500">
-            {(sale.client as any)?.client_name} — {(sale.property as any)?.estate_name}{(sale.property as any)?.plot_number ? ` Plot ${(sale.property as any).plot_number}` : ''}
+            {(sale.client as any)?.client_name} — {(sale.property as any)?.estate_name}{(sale.property as any)?.plot_number ? ` ${(sale.property as any).plot_number}` : ''}{sale.unit_number ? ` — Unit ${sale.unit_number}` : ''}
           </p>
         </div>
         <div className="flex gap-2">

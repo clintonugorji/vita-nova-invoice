@@ -13,6 +13,7 @@ import { formatCurrency } from '@/lib/utils'
 const schema = z.object({
   client_id: z.string().min(1, 'Client is required'),
   property_id: z.string().min(1, 'Property is required'),
+  unit_number: z.string().optional(),
   list_price: z.string().min(1, 'Price is required'),
   discount_mode: z.string().optional(),
   discount_value: z.string().optional(),
@@ -36,6 +37,7 @@ interface SaleFormProps {
 export function SaleForm({ defaultValues, onSuccess, onCancel }: SaleFormProps) {
   const [clients, setClients] = useState<Client[]>([])
   const [properties, setProperties] = useState<Property[]>([])
+  const [unitsSold, setUnitsSold] = useState<number | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const supabase = createClient()
@@ -44,7 +46,7 @@ export function SaleForm({ defaultValues, onSuccess, onCancel }: SaleFormProps) 
     const load = async () => {
       const [{ data: c }, { data: p }] = await Promise.all([
         supabase.from('clients').select('id, client_name').order('client_name'),
-        supabase.from('properties').select('id, estate_name, plot_number, selling_price, status').in('status', ['available', 'reserved']).order('estate_name'),
+        supabase.from('properties').select('id, estate_name, plot_number, selling_price, status, total_units').in('status', ['available', 'reserved']).order('estate_name'),
       ])
       setClients((c ?? []) as any)
       setProperties((p ?? []) as any)
@@ -57,6 +59,7 @@ export function SaleForm({ defaultValues, onSuccess, onCancel }: SaleFormProps) 
     defaultValues: {
       client_id: defaultValues?.client_id ?? '',
       property_id: defaultValues?.property_id ?? '',
+      unit_number: defaultValues?.unit_number ?? '',
       list_price: defaultValues?.sale_price?.toString() ?? '',
       discount_mode: 'amount',
       discount_value: '',
@@ -82,7 +85,17 @@ export function SaleForm({ defaultValues, onSuccess, onCancel }: SaleFormProps) 
   useEffect(() => {
     const prop = properties.find(p => p.id === selectedPropertyId)
     if (prop) setValue('list_price', prop.selling_price.toString())
-  }, [selectedPropertyId, properties, setValue])
+    // How many units of this property already have active sales
+    if (selectedPropertyId) {
+      supabase.from('sales')
+        .select('id', { count: 'exact', head: true })
+        .eq('property_id', selectedPropertyId)
+        .is('deleted_at', null)
+        .then(({ count }) => setUnitsSold(count ?? 0))
+    } else {
+      setUnitsSold(null)
+    }
+  }, [selectedPropertyId, properties, setValue]) // eslint-disable-line
 
   // Live computed breakdown
   const calc = useMemo(() => {
@@ -108,6 +121,7 @@ export function SaleForm({ defaultValues, onSuccess, onCancel }: SaleFormProps) 
       const payload = {
         client_id: data.client_id,
         property_id: data.property_id,
+        unit_number: data.unit_number?.trim() || null,
         sale_price: calc.finalPrice,
         purchase_date: data.purchase_date,
       }
@@ -136,7 +150,8 @@ export function SaleForm({ defaultValues, onSuccess, onCancel }: SaleFormProps) 
       } else {
         const { data: created, error } = await supabase.from('sales').insert(payload).select().single()
         if (error) throw error
-        await supabase.from('properties').update({ status: 'sold' }).eq('id', data.property_id)
+        // Property status is maintained by the database: it flips to 'sold'
+        // only when active sales reach the property's total_units.
 
         if (data.enable_schedule && numInstallments > 0 && data.frequency && data.start_date) {
           const { error: schedErr } = await supabase.rpc('generate_payment_schedule', {
@@ -164,7 +179,23 @@ export function SaleForm({ defaultValues, onSuccess, onCancel }: SaleFormProps) 
       <Select label="Client" {...register('client_id')} error={errors.client_id?.message} required placeholder="Select client..."
         options={clients.map(c => ({ value: c.id, label: c.client_name }))} />
       <Select label="Property" {...register('property_id')} error={errors.property_id?.message} required placeholder="Select property..."
-        options={properties.map(p => ({ value: p.id, label: p.plot_number ? `${p.estate_name} — Plot ${p.plot_number}` : p.estate_name }))} />
+        options={properties.map(p => ({ value: p.id, label: p.plot_number ? `${p.estate_name} — ${p.plot_number}` : p.estate_name }))} />
+
+      {selectedPropertyId && unitsSold !== null && (() => {
+        const prop = properties.find(p => p.id === selectedPropertyId)
+        const total = prop?.total_units
+        const left = total != null ? total - unitsSold : null
+        return (
+          <p className={`text-xs -mt-2 ${left !== null && left <= 0 ? 'text-red-600 font-medium' : 'text-gray-500'}`}>
+            {total != null
+              ? `${unitsSold} of ${total} unit(s) sold — ${Math.max(left ?? 0, 0)} remaining`
+              : `${unitsSold} unit(s) already sold here — total units unknown, sales not capped`}
+          </p>
+        )
+      })()}
+
+      <Input label="Unit Number / Description (optional)" {...register('unit_number')}
+        placeholder="e.g. Unit 7, Block B Plot 4" />
 
       <Input label="List Price (₦)" type="number" step="0.01" {...register('list_price')} error={errors.list_price?.message} required />
 

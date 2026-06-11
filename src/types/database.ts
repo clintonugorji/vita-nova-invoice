@@ -34,6 +34,7 @@ export interface Property {
   plot_size: string | null
   selling_price: number
   status: PropertyStatus
+  total_units: number | null   // null = unknown; capacity not enforced
   created_at: string
   updated_at: string
 }
@@ -44,6 +45,7 @@ export interface Sale {
   property_id: string
   sale_price: number
   purchase_date: string
+  unit_number: string | null
   created_at: string
   updated_at: string
   // joined

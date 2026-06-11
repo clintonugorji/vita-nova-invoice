@@ -37,7 +37,7 @@ export default function ReceiptsPage() {
 
     let query = supabase
       .from('receipts')
-      .select('*, client:clients(client_name, email, phone), payment:payments(amount, payment_date, payment_method, reference_number, sale_id, sale:sales(sale_price, property:properties(estate_name, plot_number, plot_size)))', { count: 'exact' })
+      .select('*, client:clients(client_name, email, phone), payment:payments(amount, payment_date, payment_method, reference_number, sale_id, sale:sales(sale_price, unit_number, property:properties(estate_name, plot_number, plot_size)))', { count: 'exact' })
 
     if (debounced) {
       const orParts = [`receipt_number.ilike.%${debounced}%`]
@@ -99,7 +99,9 @@ export default function ReceiptsPage() {
       client_name: receipt.client?.client_name ?? '',
       client_email: receipt.client?.email,
       client_phone: receipt.client?.phone,
-      property_name: sale?.property?.estate_name,
+      property_name: sale?.property?.estate_name
+        ? `${sale.property.estate_name}${sale.unit_number ? ` — Unit ${sale.unit_number}` : ''}`
+        : undefined,
       plot_number: sale?.property?.plot_number,
       plot_size: sale?.property?.plot_size,
       sale_price: snapSalePrice,
