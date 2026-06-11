@@ -17,7 +17,7 @@ export interface Client {
   id: string
   client_name: string
   company_name: string | null
-  email: string
+  email: string | null
   phone: string | null
   address: string | null
   passport_url: string | null

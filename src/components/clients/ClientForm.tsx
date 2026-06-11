@@ -14,7 +14,9 @@ import { getPassportUrl } from '@/lib/storage'
 const schema = z.object({
   client_name: z.string().min(2, 'Name is required'),
   company_name: z.string().optional(),
-  email: z.string().email('Valid email required'),
+  // Optional so incomplete/imported records stay editable — but if a value
+  // is entered, it must be a real email (needed for sending invoices).
+  email: z.string().email('Enter a valid email, or leave blank').optional().or(z.literal('')),
   phone: z.string().optional(),
   address: z.string().optional(),
   notes: z.string().optional(),
@@ -102,7 +104,7 @@ export function ClientForm({ defaultValues, onSuccess, onCancel }: ClientFormPro
         passport_url = null
       }
 
-      const payload = { ...data, passport_url }
+      const payload = { ...data, email: data.email?.trim().toLowerCase() || null, passport_url }
 
       let result
       if (defaultValues?.id) {
@@ -161,7 +163,7 @@ export function ClientForm({ defaultValues, onSuccess, onCancel }: ClientFormPro
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Input label="Client Name" {...register('client_name')} error={errors.client_name?.message} required />
         <Input label="Company Name" {...register('company_name')} error={errors.company_name?.message} />
-        <Input label="Email Address" type="email" {...register('email')} error={errors.email?.message} required />
+        <Input label="Email Address (needed to send invoices)" type="email" {...register('email')} error={errors.email?.message} />
         <Input label="Phone Number" {...register('phone')} error={errors.phone?.message} />
       </div>
 

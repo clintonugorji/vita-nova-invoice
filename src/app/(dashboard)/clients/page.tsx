@@ -13,7 +13,15 @@ import { Pagination } from '@/components/ui/Pagination'
 import { formatDate } from '@/lib/utils'
 import { exportToCSV, exportToXLSX, parseFileToRows } from '@/lib/csv'
 
-interface ImportResult { success: number; failed: number; errors: string[] }
+interface ImportResult { success: number; incomplete: number; failed: number; errors: string[] }
+
+// A record is usable with just a name; these are what we nudge staff to complete
+const missingFields = (c: Client): string[] => {
+  const missing: string[] = []
+  if (!c.email) missing.push('email')
+  if (!c.phone) missing.push('phone')
+  return missing
+}
 
 export default function ClientsPage() {
   const PAGE_SIZE = 50
@@ -68,7 +76,7 @@ export default function ClientsPage() {
   const exportRows = (rows: Client[]) => rows.map(c => ({
     'Full Name':    c.client_name,
     'Company':      c.company_name ?? '',
-    'Email':        c.email,
+    'Email':        c.email ?? '',
     'Phone':        c.phone ?? '',
     'Address':      c.address ?? '',
     'Notes':        c.notes ?? '',
@@ -97,31 +105,38 @@ export default function ClientsPage() {
     try {
       const rows = await parseFileToRows(file)
       let success = 0
+      let incomplete = 0
       const errors: string[] = []
 
       for (const [i, row] of rows.entries()) {
-        const name  = row['Full Name'] || row['full_name'] || row['name'] || row['client_name'] || ''
-        const email = row['Email']     || row['email']     || ''
-        if (!name || !email) {
-          errors.push(`Row ${i + 2}: missing Full Name or Email`)
+        // Only a name is required — partial records import and get flagged
+        // in the list for later completion instead of being rejected.
+        const name  = (row['Full Name'] || row['full_name'] || row['name'] || row['client_name'] || '').trim()
+        const email = (row['Email']     || row['email']     || '').trim().toLowerCase()
+        const phone = (row['Phone']     || row['phone']     || '').trim()
+        if (!name) {
+          errors.push(`Row ${i + 2}: skipped — no name at all`)
           continue
         }
         const { error } = await supabase.from('clients').insert({
-          client_name:  name.trim(),
+          client_name:  name,
           company_name: (row['Company']  || row['company_name'] || '').trim() || null,
-          email:        email.trim().toLowerCase(),
-          phone:        (row['Phone']    || row['phone']        || '').trim() || null,
+          email:        email || null,
+          phone:        phone || null,
           address:      (row['Address']  || row['address']      || '').trim() || null,
           notes:        (row['Notes']    || row['notes']        || '').trim() || null,
         })
         if (error) errors.push(`Row ${i + 2} (${name}): ${error.message}`)
-        else success++
+        else {
+          success++
+          if (!email || !phone) incomplete++
+        }
       }
 
-      setImportResult({ success, failed: errors.length, errors })
+      setImportResult({ success, incomplete, failed: errors.length, errors })
       if (success > 0) fetchClients()
     } catch {
-      setImportResult({ success: 0, failed: 1, errors: ['Failed to parse file. Use the template format.'] })
+      setImportResult({ success: 0, incomplete: 0, failed: 1, errors: ['Failed to parse file. Use the template format.'] })
     } finally {
       setImporting(false)
     }
@@ -178,7 +193,7 @@ export default function ClientsPage() {
             : <AlertCircle size={18} className="text-amber-600 shrink-0 mt-0.5" />}
           <div className="flex-1 text-sm">
             <p className="font-semibold text-gray-900">
-              {importResult.success} imported{importResult.failed > 0 ? `, ${importResult.failed} failed` : ' successfully'}
+              {importResult.success} imported{importResult.incomplete > 0 ? ` (${importResult.incomplete} missing email/phone — flagged in the list)` : ''}{importResult.failed > 0 ? `, ${importResult.failed} skipped` : ''}
             </p>
             {importResult.errors.slice(0, 5).map((e, i) => (
               <p key={i} className="text-xs text-gray-600 mt-0.5">{e}</p>
@@ -229,12 +244,21 @@ export default function ClientsPage() {
                           : <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-700 font-semibold text-xs">{client.client_name.charAt(0)}</div>
                         }
                         <div>
-                          <p className="font-medium text-gray-900">{client.client_name}</p>
+                          <div className="flex items-center gap-2">
+                            <p className="font-medium text-gray-900">{client.client_name}</p>
+                            {missingFields(client).length > 0 && (
+                              <span
+                                className="text-[10px] uppercase font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded px-1.5 py-0.5 cursor-default"
+                                title={`Missing: ${missingFields(client).join(', ')}. Click the pencil to complete this record.`}>
+                                incomplete
+                              </span>
+                            )}
+                          </div>
                           {client.company_name && <p className="text-xs text-gray-400">{client.company_name}</p>}
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-gray-600 hidden sm:table-cell">{client.email}</td>
+                    <td className="px-4 py-3 text-gray-600 hidden sm:table-cell">{client.email ?? <span className="text-gray-300">—</span>}</td>
                     <td className="px-4 py-3 text-gray-600 hidden md:table-cell">{client.phone ?? '—'}</td>
                     <td className="px-4 py-3 text-gray-400 hidden lg:table-cell">{formatDate(client.created_at)}</td>
                     <td className="px-4 py-3">
