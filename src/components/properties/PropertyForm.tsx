@@ -75,7 +75,7 @@ export function PropertyForm({ defaultValues, onSuccess, onCancel }: PropertyFor
       {error && <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">{error}</div>}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Input label="Estate Name" {...register('estate_name')} error={errors.estate_name?.message} required />
-        <Input label="Plot Number" {...register('plot_number')} error={errors.plot_number?.message} required />
+        <Input label="Property Code (e.g. P009)" {...register('plot_number')} error={errors.plot_number?.message} required />
         <Input label="Plot Size" {...register('plot_size')} placeholder="e.g. 648 sqm" />
         <Input label="Selling Price per Unit (₦)" type="number" step="0.01" {...register('selling_price')} error={errors.selling_price?.message} required />
         <div className="sm:col-span-2">
