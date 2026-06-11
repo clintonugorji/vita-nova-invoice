@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, Mail, Phone, MapPin, Building, FileText, CreditCard, Pencil } from 'lucide-react'
+import { ArrowLeft, Mail, Phone, MapPin, Building, FileText, Pencil, FileDown } from 'lucide-react'
 import { createClient as createSupabaseClient } from '@/lib/supabase/browser'
 import { Client, Sale, Invoice } from '@/types/database'
 import { Button } from '@/components/ui/Button'
@@ -13,6 +13,7 @@ import { ClientForm } from '@/components/clients/ClientForm'
 import { PageLoader } from '@/components/ui/Spinner'
 import { formatCurrency, formatDate } from '@/lib/utils'
 import { getPassportUrl } from '@/lib/storage'
+import { generateStatementPDF } from '@/components/pdf/generateStatementPDF'
 
 export default function ClientProfilePage() {
   const { id } = useParams<{ id: string }>()
@@ -22,6 +23,7 @@ export default function ClientProfilePage() {
   const [invoices, setInvoices] = useState<Invoice[]>([])
   const [showEdit, setShowEdit] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [statementBusy, setStatementBusy] = useState(false)
   const [passportSignedUrl, setPassportSignedUrl] = useState<string | null>(null)
   const supabase = createSupabaseClient()
 
@@ -36,7 +38,7 @@ export default function ClientProfilePage() {
   const load = async () => {
     const [{ data: c }, { data: s }, { data: inv }] = await Promise.all([
       supabase.from('clients').select('*').eq('id', id).single(),
-      supabase.from('sales').select('*, property:properties(*), payments(*)').eq('client_id', id),
+      supabase.from('sales').select('*, property:properties(*), payments(*)').eq('client_id', id).is('deleted_at', null),
       supabase.from('invoices').select('*, items:invoice_items(*)').eq('client_id', id).order('created_at', { ascending: false }),
     ])
     setClient(c)
@@ -46,6 +48,51 @@ export default function ClientProfilePage() {
   }
 
   useEffect(() => { load() }, []) // eslint-disable-line
+
+  const downloadStatement = async () => {
+    if (!client) return
+    setStatementBusy(true)
+    try {
+      // Next pending installment per sale, for the "next due" line
+      const saleIds = sales.map(s => s.id)
+      let nextDue: Record<string, { amount: number; due_date: string }> = {}
+      if (saleIds.length) {
+        const { data: sched } = await supabase
+          .from('payment_schedules')
+          .select('sale_id, amount, paid_amount, due_date')
+          .in('sale_id', saleIds)
+          .neq('status', 'paid')
+          .order('due_date', { ascending: true })
+        for (const s of sched ?? []) {
+          if (!nextDue[s.sale_id]) {
+            nextDue[s.sale_id] = { amount: Number(s.amount) - Number(s.paid_amount), due_date: s.due_date }
+          }
+        }
+      }
+      await generateStatementPDF({
+        client_name: client.client_name,
+        company_name: client.company_name,
+        email: client.email,
+        phone: client.phone,
+        address: client.address,
+        sales: sales.map(s => ({
+          property_label: `${(s.property as any)?.estate_name ?? 'Property'} — Plot ${(s.property as any)?.plot_number ?? '?'}`,
+          purchase_date: s.purchase_date,
+          sale_price: Number(s.sale_price),
+          payments: (s.payments ?? []).map(p => ({
+            payment_date: p.payment_date,
+            amount: Number(p.amount),
+            entry_type: p.entry_type,
+            payment_method: p.payment_method,
+            reference_number: p.reference_number,
+          })),
+          next_due: nextDue[s.id] ?? null,
+        })),
+      })
+    } finally {
+      setStatementBusy(false)
+    }
+  }
 
   if (loading) return <PageLoader />
   if (!client) return <div className="p-6 text-gray-500">Client not found</div>
@@ -60,6 +107,10 @@ export default function ClientProfilePage() {
           <h1 className="text-2xl font-bold text-gray-900">{client.client_name}</h1>
           {client.company_name && <p className="text-gray-500 text-sm">{client.company_name}</p>}
         </div>
+        <Button onClick={downloadStatement} loading={statementBusy} variant="outline" size="sm" disabled={sales.length === 0}
+          title={sales.length === 0 ? 'No sales on record for this client' : 'Download statement of account (PDF)'}>
+          <FileDown size={14} /> Statement
+        </Button>
         <Button onClick={() => setShowEdit(true)} variant="outline" size="sm"><Pencil size={14} /> Edit</Button>
       </div>
 
