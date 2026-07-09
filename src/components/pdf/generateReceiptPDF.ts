@@ -55,8 +55,8 @@ export async function generateReceiptPDF(data: ReceiptData, options?: { returnBa
   const companyName    = 'REYCORD'
   const companyAddress = 'No.8, Lake Chad Crescent, Maitama, Abuja.'
   const companyPhone   = process.env.NEXT_PUBLIC_COMPANY_PHONE ?? '+2348088880619'
-  const companyEmail   = process.env.NEXT_PUBLIC_COMPANY_EMAIL ?? 'info@vitanovagroup.ng'
-  const companyWebsite = process.env.NEXT_PUBLIC_COMPANY_WEBSITE ?? 'www.vitanovagroup.ng'
+  const companyEmail   = process.env.NEXT_PUBLIC_COMPANY_EMAIL ?? ''
+  const companyWebsite = process.env.NEXT_PUBLIC_COMPANY_WEBSITE ?? ''
 
   const bankName      = process.env.NEXT_PUBLIC_BANK_NAME    ?? 'Lotus Bank'
   const accountName   = process.env.NEXT_PUBLIC_ACCOUNT_NAME ?? 'VITA NOVA GENERAL ENTERPRISES'
@@ -81,7 +81,7 @@ export async function generateReceiptPDF(data: ReceiptData, options?: { returnBa
   doc.setFontSize(8)
   doc.setFont('helvetica', 'normal')
   doc.text(companyAddress, textX, 21)
-  doc.text(`${companyPhone}  |  ${companyEmail}  |  ${companyWebsite}`, textX, 26)
+  doc.text([companyPhone, companyEmail, companyWebsite].filter(Boolean).join('  |  '), textX, 26)
 
   doc.setFontSize(26)
   doc.setFont('helvetica', 'bold')
@@ -277,7 +277,7 @@ export async function generateReceiptPDF(data: ReceiptData, options?: { returnBa
   doc.text('Thank you for your payment. This is a computer-generated receipt.', pageW / 2, pageH - 6, { align: 'center' })
   doc.setFont('helvetica', 'normal')
   doc.setTextColor(...BRAND_MID)
-  doc.text(companyWebsite, pageW / 2, pageH - 2.5, { align: 'center' })
+  if (companyWebsite) doc.text(companyWebsite, pageW / 2, pageH - 2.5, { align: 'center' })
 
   if (options?.returnBase64) {
     const dataUri = doc.output('datauristring')

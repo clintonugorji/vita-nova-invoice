@@ -34,8 +34,8 @@ export async function generateInvoicePDF(invoice: Invoice, options?: { returnBas
   const companyName    = 'REYCORD'
   const companyAddress = 'No.8, Lake Chad Crescent, Maitama, Abuja.'
   const companyPhone   = process.env.NEXT_PUBLIC_COMPANY_PHONE ?? '+2348088880619'
-  const companyEmail   = process.env.NEXT_PUBLIC_COMPANY_EMAIL ?? 'info@vitanovagroup.ng'
-  const companyWebsite = process.env.NEXT_PUBLIC_COMPANY_WEBSITE ?? 'www.vitanovagroup.ng'
+  const companyEmail   = process.env.NEXT_PUBLIC_COMPANY_EMAIL ?? ''
+  const companyWebsite = process.env.NEXT_PUBLIC_COMPANY_WEBSITE ?? ''
 
   // Bank account details
   const bankName      = process.env.NEXT_PUBLIC_BANK_NAME    ?? 'Lotus Bank'
@@ -67,8 +67,8 @@ export async function generateInvoicePDF(invoice: Invoice, options?: { returnBas
   doc.setFontSize(8)
   doc.setFont('helvetica', 'normal')
   doc.text(companyAddress, textX, 24)
-  doc.text(`${companyPhone}  |  ${companyEmail}`, textX, 30)
-  doc.text(companyWebsite, textX, 36)
+  doc.text([companyPhone, companyEmail].filter(Boolean).join('  |  '), textX, 30)
+  if (companyWebsite) doc.text(companyWebsite, textX, 36)
 
   // INVOICE label (right)
   doc.setFontSize(24)
@@ -307,7 +307,7 @@ export async function generateInvoicePDF(invoice: Invoice, options?: { returnBas
   doc.setTextColor(...BRAND_LIGHT)
   doc.text('Thank you for your business.', pageW / 2, pageH - 7, { align: 'center' })
   doc.setTextColor(...BRAND_MID)
-  doc.text(companyWebsite, pageW / 2, pageH - 3, { align: 'center' })
+  if (companyWebsite) doc.text(companyWebsite, pageW / 2, pageH - 3, { align: 'center' })
 
   if (options?.returnBase64) {
     const dataUri = doc.output('datauristring')

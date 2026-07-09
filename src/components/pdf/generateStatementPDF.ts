@@ -58,8 +58,8 @@ export async function generateStatementPDF(data: StatementData): Promise<void> {
   const companyName    = 'REYCORD'
   const companyAddress = 'No.8, Lake Chad Crescent, Maitama, Abuja.'
   const companyPhone   = process.env.NEXT_PUBLIC_COMPANY_PHONE ?? '+2348088880619'
-  const companyEmail   = process.env.NEXT_PUBLIC_COMPANY_EMAIL ?? 'info@vitanovagroup.ng'
-  const companyWebsite = process.env.NEXT_PUBLIC_COMPANY_WEBSITE ?? 'www.vitanovagroup.ng'
+  const companyEmail   = process.env.NEXT_PUBLIC_COMPANY_EMAIL ?? ''
+  const companyWebsite = process.env.NEXT_PUBLIC_COMPANY_WEBSITE ?? ''
 
   const bankName      = process.env.NEXT_PUBLIC_BANK_NAME    ?? 'Lotus Bank'
   const accountName   = process.env.NEXT_PUBLIC_ACCOUNT_NAME ?? 'VITA NOVA GENERAL ENTERPRISES'
@@ -82,7 +82,7 @@ export async function generateStatementPDF(data: StatementData): Promise<void> {
   doc.setFontSize(7.5)
   doc.setFont('helvetica', 'normal')
   doc.text(companyAddress, textX, 20)
-  doc.text(`${companyPhone}  |  ${companyEmail}  |  ${companyWebsite}`, textX, 25)
+  doc.text([companyPhone, companyEmail, companyWebsite].filter(Boolean).join('  |  '), textX, 25)
 
   doc.setFontSize(17)
   doc.setFont('helvetica', 'bold')
