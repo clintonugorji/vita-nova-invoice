@@ -47,11 +47,11 @@ export default function LoginPage() {
         {/* Header */}
         <div className="px-8 pt-8 pb-6 text-center border-b border-gray-100">
           <div className="flex items-center justify-center mb-4">
-            <div className="w-16 h-16 rounded-2xl overflow-hidden bg-gray-900">
-              <img src="/logo.png" alt="Vita Nova Group" className="w-full h-full object-contain" />
+            <div className="w-16 h-16 rounded-2xl overflow-hidden bg-white border border-gray-100">
+              <img src="/logo.png" alt="Reycord" className="w-full h-full object-contain" />
             </div>
           </div>
-          <h1 className="text-xl font-bold text-gray-900">Vita Nova Group</h1>
+          <h1 className="text-xl font-bold text-gray-900">Reycord</h1>
           <p className="text-sm text-gray-400 mt-1">Invoice Management System</p>
         </div>
 
@@ -111,7 +111,7 @@ export default function LoginPage() {
       </div>
 
       <p className="text-center text-gray-400 text-xs mt-6">
-        © 2025 Vita Nova Group. All rights reserved.
+        © 2025 Reycord. All rights reserved.
       </p>
     </div>
   )

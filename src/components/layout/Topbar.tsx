@@ -33,7 +33,7 @@ export function Topbar({ profile, onMenuClick }: TopbarProps) {
         </button>
         <div className="hidden lg:block">
           <p className="text-sm font-semibold text-gray-900">
-            {process.env.NEXT_PUBLIC_COMPANY_NAME ?? 'Vita Nova Group'}
+            {process.env.NEXT_PUBLIC_COMPANY_NAME ?? 'Reycord'}
           </p>
         </div>
       </div>

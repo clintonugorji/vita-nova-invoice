@@ -45,7 +45,7 @@ export default async function PublicReceiptPage({
     if (schedules && schedules.length > 0) nextInstallment = schedules[0]
   }
 
-  const companyName    = process.env.NEXT_PUBLIC_COMPANY_NAME    ?? 'VITA NOVA GROUP'
+  const companyName    = process.env.NEXT_PUBLIC_COMPANY_NAME    ?? 'REYCORD'
   const companyAddress = process.env.NEXT_PUBLIC_COMPANY_ADDRESS ?? 'No.8, Lake Chad Crescent, Maitama, Abuja.'
   const companyPhone   = process.env.NEXT_PUBLIC_COMPANY_PHONE   ?? '+2348088880619'
   const companyEmail   = process.env.NEXT_PUBLIC_COMPANY_EMAIL   ?? 'info@vitanovagroup.ng'

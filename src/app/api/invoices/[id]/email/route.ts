@@ -43,7 +43,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     await supabase.from('invoices').update({ public_token: publicToken }).eq('id', id)
   }
 
-  const companyName = process.env.NEXT_PUBLIC_COMPANY_NAME ?? 'VITA NOVA GROUP'
+  const companyName = process.env.NEXT_PUBLIC_COMPANY_NAME ?? 'REYCORD'
   const appUrl      = process.env.NEXT_PUBLIC_APP_URL ?? ''
   const viewUrl     = appUrl ? `${appUrl}/view/${publicToken}` : null
 

@@ -1,4 +1,4 @@
-# VITA NOVA GROUP — Invoice & Payment Management System
+# REYCORD — Invoice & Payment Management System
 
 A production-ready Real Estate Invoice and Payment Management System built with Next.js 15, Supabase, and TypeScript.
 
@@ -59,7 +59,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
 SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
 
 # Company branding
-NEXT_PUBLIC_COMPANY_NAME=VITA NOVA GROUP
+NEXT_PUBLIC_COMPANY_NAME=REYCORD
 NEXT_PUBLIC_COMPANY_ADDRESS=Lagos, Nigeria
 NEXT_PUBLIC_COMPANY_PHONE=+234 000 000 0000
 NEXT_PUBLIC_COMPANY_EMAIL=info@vitanovagroup.com

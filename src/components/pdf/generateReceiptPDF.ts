@@ -52,7 +52,7 @@ export async function generateReceiptPDF(data: ReceiptData, options?: { returnBa
   const pageW = doc.internal.pageSize.getWidth()
   const pageH = doc.internal.pageSize.getHeight()
 
-  const companyName    = 'VITA NOVA GROUP'
+  const companyName    = 'REYCORD'
   const companyAddress = 'No.8, Lake Chad Crescent, Maitama, Abuja.'
   const companyPhone   = process.env.NEXT_PUBLIC_COMPANY_PHONE ?? '+2348088880619'
   const companyEmail   = process.env.NEXT_PUBLIC_COMPANY_EMAIL ?? 'info@vitanovagroup.ng'

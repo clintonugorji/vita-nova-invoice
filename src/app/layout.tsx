@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'Vita Nova Group Invoice',
+  title: 'Reycord Invoice',
   description: 'Real Estate Invoice and Payment Management System',
 }
 

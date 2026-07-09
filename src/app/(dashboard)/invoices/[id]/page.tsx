@@ -209,7 +209,7 @@ export default function InvoiceDetailPage() {
       <div id="invoice-print" className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden relative">
         <div className="bg-gray-900 text-white px-8 py-6 flex justify-between items-start">
           <div>
-            <h2 className="text-xl font-bold">{process.env.NEXT_PUBLIC_COMPANY_NAME ?? 'VITA NOVA GROUP'}</h2>
+            <h2 className="text-xl font-bold">{process.env.NEXT_PUBLIC_COMPANY_NAME ?? 'REYCORD'}</h2>
             <p className="text-gray-300 text-sm mt-1">{process.env.NEXT_PUBLIC_COMPANY_ADDRESS ?? 'No.8, Lake Chad Crescent, Maitama, Abuja.'}</p>
             {process.env.NEXT_PUBLIC_COMPANY_PHONE && <p className="text-gray-300 text-sm">{process.env.NEXT_PUBLIC_COMPANY_PHONE}</p>}
           </div>

@@ -37,10 +37,10 @@ export async function POST(req: NextRequest) {
   try {
     await sendEmail({
       to: recipient,
-      subject: 'Vita Nova Group — Email Test',
+      subject: 'Reycord — Email Test',
       html: `<div style="font-family:sans-serif;padding:20px">
         <h2 style="color:#111827">Email is working ✅</h2>
-        <p>This is a test message from your Vita Nova Group invoice system. If you received this, outgoing email is configured correctly.</p>
+        <p>This is a test message from your Reycord invoice system. If you received this, outgoing email is configured correctly.</p>
       </div>`,
     })
     return NextResponse.json({ ok: true, sentTo: recipient })

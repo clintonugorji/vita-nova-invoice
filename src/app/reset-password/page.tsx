@@ -39,8 +39,8 @@ export default function ResetPasswordPage() {
         <div className="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden">
           <div className="px-8 pt-8 pb-6 text-center border-b border-gray-100">
             <div className="flex items-center justify-center mb-4">
-              <div className="w-16 h-16 rounded-2xl overflow-hidden bg-gray-900">
-                <img src="/logo.png" alt="Vita Nova Group" className="w-full h-full object-contain" />
+              <div className="w-16 h-16 rounded-2xl overflow-hidden bg-white border border-gray-100">
+                <img src="/logo.png" alt="Reycord" className="w-full h-full object-contain" />
               </div>
             </div>
             <h1 className="text-xl font-bold text-gray-900">Set a new password</h1>
