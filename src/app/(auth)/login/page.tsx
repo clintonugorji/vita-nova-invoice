@@ -42,16 +42,14 @@ export default function LoginPage() {
 
   return (
     <div className="w-full max-w-md">
-      <div className="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden">
+      <div className="bg-white rounded-3xl shadow-xl shadow-ink/5 border border-gray-100 overflow-hidden">
 
         {/* Header */}
         <div className="px-8 pt-8 pb-6 text-center border-b border-gray-100">
           <div className="flex items-center justify-center mb-4">
-            <div className="w-16 h-16 rounded-2xl overflow-hidden bg-white border border-gray-100">
-              <img src="/logo.png" alt="Reycord" className="w-full h-full object-contain" />
-            </div>
+            <img src="/logo.png" alt="Reycord" className="w-20 h-20 object-contain" />
           </div>
-          <h1 className="text-xl font-bold text-gray-900">Reycord</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-ink">Reycord</h1>
           <p className="text-sm text-gray-400 mt-1">Invoice Management System</p>
         </div>
 

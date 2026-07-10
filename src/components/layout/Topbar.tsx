@@ -23,7 +23,7 @@ export function Topbar({ profile, onMenuClick }: TopbarProps) {
   }
 
   return (
-    <header className="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-4 lg:px-6 shrink-0">
+    <header className="h-16 bg-white/80 backdrop-blur border-b border-gray-200/60 flex items-center justify-between px-4 lg:px-6 shrink-0">
       <div className="flex items-center gap-3">
         <button
           onClick={onMenuClick}
@@ -32,7 +32,7 @@ export function Topbar({ profile, onMenuClick }: TopbarProps) {
           <Menu size={20} />
         </button>
         <div className="hidden lg:block">
-          <p className="text-sm font-semibold text-gray-900">
+          <p className="text-sm font-semibold text-ink tracking-tight">
             {process.env.NEXT_PUBLIC_COMPANY_NAME ?? 'Reycord'}
           </p>
         </div>
@@ -48,7 +48,7 @@ export function Topbar({ profile, onMenuClick }: TopbarProps) {
             onClick={() => setMenuOpen(!menuOpen)}
             className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-gray-100 transition-colors"
           >
-            <div className="w-7 h-7 rounded-full bg-gray-900 flex items-center justify-center text-white text-xs font-semibold">
+            <div className="w-7 h-7 rounded-full brand-gradient flex items-center justify-center text-white text-xs font-semibold">
               {profile.full_name?.charAt(0).toUpperCase()}
             </div>
             <div className="hidden sm:block text-left">

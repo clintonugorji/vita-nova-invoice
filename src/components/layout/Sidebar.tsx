@@ -44,12 +44,12 @@ export function Sidebar({ role, open, onClose }: SidebarProps) {
   const SidebarContent = () => (
     <div className="flex flex-col h-full">
       {/* Logo */}
-      <div className="flex items-center gap-3 px-5 py-5 border-b border-gray-700/50">
-        <div className="w-9 h-9 rounded-xl overflow-hidden bg-white shrink-0">
+      <div className="flex items-center gap-3 px-5 py-5 border-b border-gray-100">
+        <div className="w-9 h-9 rounded-xl overflow-hidden shrink-0">
           <img src="/logo.png" alt="Reycord" className="w-full h-full object-contain" />
         </div>
         <div>
-          <p className="text-sm font-bold text-white leading-tight">Reycord</p>
+          <p className="text-sm font-bold text-ink leading-tight tracking-tight">Reycord</p>
           <p className="text-xs text-gray-400 leading-tight mt-0.5">Invoice System</p>
         </div>
       </div>
@@ -64,10 +64,10 @@ export function Sidebar({ role, open, onClose }: SidebarProps) {
               href={item.href}
               onClick={onClose}
               className={cn(
-                'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all',
+                'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all',
                 isActive
-                  ? 'bg-white text-gray-900 shadow-sm'
-                  : 'text-gray-300 hover:bg-gray-700/60 hover:text-white'
+                  ? 'bg-ink text-white shadow-sm'
+                  : 'text-gray-500 hover:bg-gray-100 hover:text-ink'
               )}
             >
               <item.icon size={16} />
@@ -78,23 +78,23 @@ export function Sidebar({ role, open, onClose }: SidebarProps) {
       </nav>
 
       {/* Footer */}
-      <div className="px-5 py-4 border-t border-gray-700/50">
-        <p className="text-xs text-gray-500">© 2025 Reycord</p>
+      <div className="px-5 py-4 border-t border-gray-100">
+        <p className="text-xs text-gray-400">© 2025 Reycord</p>
       </div>
     </div>
   )
 
   return (
     <>
-      <aside className="hidden lg:flex flex-col w-60 bg-gray-900 shrink-0 h-screen sticky top-0">
+      <aside className="hidden lg:flex flex-col w-60 bg-white border-r border-gray-200/60 shrink-0 h-screen sticky top-0">
         <SidebarContent />
       </aside>
 
       {open && (
         <div className="lg:hidden fixed inset-0 z-40 flex">
-          <div className="fixed inset-0 bg-black/50" onClick={onClose} />
-          <aside className="relative z-50 flex flex-col w-60 bg-gray-900 h-full shadow-xl">
-            <button onClick={onClose} className="absolute top-4 right-4 text-gray-400 hover:text-white">
+          <div className="fixed inset-0 bg-black/30" onClick={onClose} />
+          <aside className="relative z-50 flex flex-col w-60 bg-white h-full shadow-xl">
+            <button onClick={onClose} className="absolute top-4 right-4 text-gray-400 hover:text-gray-600">
               <X size={20} />
             </button>
             <SidebarContent />
