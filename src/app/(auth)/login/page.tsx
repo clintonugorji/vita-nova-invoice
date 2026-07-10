@@ -42,19 +42,19 @@ export default function LoginPage() {
 
   return (
     <div className="w-full max-w-md">
-      <div className="bg-white rounded-3xl shadow-xl shadow-ink/5 border border-gray-100 overflow-hidden">
+      <div className="animate-fade-up bg-white rounded-3xl shadow-xl shadow-ink/5 border border-gray-100 overflow-hidden">
 
         {/* Header */}
         <div className="px-8 pt-8 pb-6 text-center border-b border-gray-100">
           <div className="flex items-center justify-center mb-4">
-            <img src="/logo.png" alt="Reycord" className="w-20 h-20 object-contain" />
+            <img src="/logo.png" alt="Reycord" className="animate-logo-float w-20 h-20 object-contain" />
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-ink">Reycord</h1>
           <p className="text-sm text-gray-400 mt-1">Invoice Management System</p>
         </div>
 
         {/* Form */}
-        <div className="px-8 py-7">
+        <div className="animate-fade-up [animation-delay:150ms] px-8 py-7">
           <h2 className="text-base font-semibold text-gray-800 mb-5">
             {mode === 'reset' ? 'Reset your password' : 'Sign in to your account'}
           </h2>
@@ -108,7 +108,7 @@ export default function LoginPage() {
         </div>
       </div>
 
-      <p className="text-center text-gray-400 text-xs mt-6">
+      <p className="animate-fade-up [animation-delay:300ms] text-center text-gray-400 text-xs mt-6">
         © 2025 Reycord. All rights reserved.
       </p>
     </div>

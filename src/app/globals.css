@@ -32,6 +32,48 @@ body {
   background-image: linear-gradient(135deg, #ffc53d 0%, #ff8a00 35%, #f0426b 70%, #8b5cf6 100%);
 }
 
+/* Motion — auth screens */
+@keyframes blob-drift {
+  0%   { transform: translate(0, 0) scale(1); }
+  50%  { transform: translate(45px, -35px) scale(1.15); }
+  100% { transform: translate(-35px, 30px) scale(0.95); }
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes logo-float {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-6px); }
+}
+
+.animate-blob {
+  animation: blob-drift 18s ease-in-out infinite alternate;
+}
+
+.animate-blob-slow {
+  animation: blob-drift 26s ease-in-out infinite alternate-reverse;
+}
+
+.animate-fade-up {
+  animation: fade-up 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-logo-float {
+  animation: logo-float 6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-blob,
+  .animate-blob-slow,
+  .animate-fade-up,
+  .animate-logo-float {
+    animation: none;
+  }
+}
+
 @media print {
   .no-print {
     display: none !important;

@@ -35,13 +35,13 @@ export default function ResetPasswordPage() {
 
   return (
     <div className="relative min-h-screen flex items-center justify-center bg-surface p-4 overflow-hidden">
-      <div className="absolute -top-40 -right-40 w-[32rem] h-[32rem] rounded-full bg-gradient-to-br from-amber-300/40 to-rose-400/30 blur-3xl" aria-hidden />
-      <div className="absolute -bottom-40 -left-40 w-[32rem] h-[32rem] rounded-full bg-gradient-to-tr from-violet-400/30 to-rose-300/20 blur-3xl" aria-hidden />
+      <div className="animate-blob absolute -top-40 -right-40 w-[32rem] h-[32rem] rounded-full bg-gradient-to-br from-amber-300/40 to-rose-400/30 blur-3xl" aria-hidden />
+      <div className="animate-blob-slow absolute -bottom-40 -left-40 w-[32rem] h-[32rem] rounded-full bg-gradient-to-tr from-violet-400/30 to-rose-300/20 blur-3xl" aria-hidden />
       <div className="relative z-10 w-full max-w-md">
-        <div className="bg-white rounded-3xl shadow-xl shadow-ink/5 border border-gray-100 overflow-hidden">
+        <div className="animate-fade-up bg-white rounded-3xl shadow-xl shadow-ink/5 border border-gray-100 overflow-hidden">
           <div className="px-8 pt-8 pb-6 text-center border-b border-gray-100">
             <div className="flex items-center justify-center mb-4">
-              <img src="/logo.png" alt="Reycord" className="w-20 h-20 object-contain" />
+              <img src="/logo.png" alt="Reycord" className="animate-logo-float w-20 h-20 object-contain" />
             </div>
             <h1 className="text-xl font-bold text-gray-900">Set a new password</h1>
             <p className="text-sm text-gray-400 mt-1">Choose a password you haven't used before</p>
