@@ -47,7 +47,7 @@ export default function LoginPage() {
         {/* Header */}
         <div className="px-8 pt-8 pb-6 text-center border-b border-gray-100">
           <div className="flex items-center justify-center mb-4">
-            <img src="/logo.png" alt="Reycord" className="animate-logo-float w-20 h-20 object-contain" />
+            <img src="/logo.png" alt="Reycord" className="w-20 h-20 object-contain" />
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-ink">Reycord</h1>
           <p className="text-sm text-gray-400 mt-1">Invoice Management System</p>

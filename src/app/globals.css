@@ -44,9 +44,28 @@ body {
   to   { opacity: 1; transform: translateY(0); }
 }
 
-@keyframes logo-float {
-  0%, 100% { transform: translateY(0); }
-  50%      { transform: translateY(-6px); }
+/* Slow flowing backdrop: pans across brand hues, dipping into a dark
+   navy phase before brightening again. */
+@keyframes aurora {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.auth-aurora {
+  background-image: linear-gradient(
+    115deg,
+    #f6f6fa 0%,
+    #ffe9c8 16%,
+    #fbd3de 32%,
+    #d9d2fb 48%,
+    #4d4d8a 64%,
+    #191945 76%,
+    #3c3c74 86%,
+    #f6f6fa 100%
+  );
+  background-size: 400% 400%;
+  animation: aurora 36s ease-in-out infinite;
 }
 
 .animate-blob {
@@ -61,15 +80,11 @@ body {
   animation: fade-up 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-.animate-logo-float {
-  animation: logo-float 6s ease-in-out infinite;
-}
-
 @media (prefers-reduced-motion: reduce) {
+  .auth-aurora,
   .animate-blob,
   .animate-blob-slow,
-  .animate-fade-up,
-  .animate-logo-float {
+  .animate-fade-up {
     animation: none;
   }
 }
