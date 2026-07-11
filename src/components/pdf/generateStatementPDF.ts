@@ -1,6 +1,7 @@
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import { formatCurrencyPDF, formatDate } from '@/lib/utils'
+import { BRAND } from '@/config/branding'
 
 const BRAND_DARK: [number, number, number] = [17, 24, 39]
 const BRAND_MID: [number, number, number]  = [75, 85, 99]
@@ -55,11 +56,11 @@ export async function generateStatementPDF(data: StatementData): Promise<void> {
   const pageW = doc.internal.pageSize.getWidth()
   const pageH = doc.internal.pageSize.getHeight()
 
-  const companyName    = 'VITA NOVA GROUP'
+  const companyName    = BRAND.name
   const companyAddress = 'No.8, Lake Chad Crescent, Maitama, Abuja.'
   const companyPhone   = process.env.NEXT_PUBLIC_COMPANY_PHONE ?? '+2348088880619'
-  const companyEmail   = process.env.NEXT_PUBLIC_COMPANY_EMAIL ?? 'info@vitanovagroup.ng'
-  const companyWebsite = process.env.NEXT_PUBLIC_COMPANY_WEBSITE ?? 'www.vitanovagroup.ng'
+  const companyEmail   = process.env.NEXT_PUBLIC_COMPANY_EMAIL ?? BRAND.supportEmail
+  const companyWebsite = process.env.NEXT_PUBLIC_COMPANY_WEBSITE ?? ''
 
   const bankName      = process.env.NEXT_PUBLIC_BANK_NAME    ?? 'Lotus Bank'
   const accountName   = process.env.NEXT_PUBLIC_ACCOUNT_NAME ?? 'VITA NOVA GENERAL ENTERPRISES'
@@ -71,7 +72,7 @@ export async function generateStatementPDF(data: StatementData): Promise<void> {
   doc.setFillColor(...ACCENT)
   doc.rect(0, 0, pageW, 3, 'F')
 
-  const logoDataUrl = await loadImageAsDataUrl('/logo.png')
+  const logoDataUrl = await loadImageAsDataUrl(BRAND.logoPath)
   if (logoDataUrl) doc.addImage(logoDataUrl, 'PNG', 12, 6, 26, 26)
 
   const textX = logoDataUrl ? 44 : 14

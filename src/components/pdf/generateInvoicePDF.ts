@@ -1,6 +1,7 @@
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import { Invoice } from '@/types/database'
+import { BRAND } from '@/config/branding'
 import { formatCurrencyPDF, calculateInvoiceTotals } from '@/lib/utils'
 const fmt = formatCurrencyPDF
 
@@ -31,11 +32,11 @@ export async function generateInvoicePDF(invoice: Invoice, options?: { returnBas
   const pageW = doc.internal.pageSize.getWidth()
   const pageH = doc.internal.pageSize.getHeight()
 
-  const companyName    = 'VITA NOVA GROUP'
+  const companyName    = BRAND.name
   const companyAddress = 'No.8, Lake Chad Crescent, Maitama, Abuja.'
   const companyPhone   = process.env.NEXT_PUBLIC_COMPANY_PHONE ?? '+2348088880619'
-  const companyEmail   = process.env.NEXT_PUBLIC_COMPANY_EMAIL ?? 'info@vitanovagroup.ng'
-  const companyWebsite = process.env.NEXT_PUBLIC_COMPANY_WEBSITE ?? 'www.vitanovagroup.ng'
+  const companyEmail   = process.env.NEXT_PUBLIC_COMPANY_EMAIL ?? BRAND.supportEmail
+  const companyWebsite = process.env.NEXT_PUBLIC_COMPANY_WEBSITE ?? ''
 
   // Bank account details
   const bankName      = process.env.NEXT_PUBLIC_BANK_NAME    ?? 'Lotus Bank'
@@ -52,7 +53,7 @@ export async function generateInvoicePDF(invoice: Invoice, options?: { returnBas
   doc.rect(0, 0, pageW, 3, 'F')
 
   // Load & place logo
-  const logoDataUrl = await loadImageAsDataUrl('/logo.png')
+  const logoDataUrl = await loadImageAsDataUrl(BRAND.logoPath)
   if (logoDataUrl) {
     doc.addImage(logoDataUrl, 'PNG', 10, 6, 28, 28)
   }

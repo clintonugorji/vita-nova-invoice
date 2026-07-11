@@ -1,9 +1,10 @@
 import type { Metadata } from 'next'
 import './globals.css'
+import { BRAND } from '@/config/branding'
 
 export const metadata: Metadata = {
-  title: 'Vita Nova Group Invoice',
-  description: 'Real Estate Invoice and Payment Management System',
+  title: BRAND.name,
+  description: BRAND.description,
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

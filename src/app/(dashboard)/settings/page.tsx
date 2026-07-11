@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { PageLoader } from '@/components/ui/Spinner'
 import { User, Lock, CheckCircle, Mail, CalendarOff, Unlock, Database, Download } from 'lucide-react'
+import { BRAND } from '@/config/branding'
 
 const EXPORT_TABLES = [
   'clients', 'properties', 'sales', 'payments', 'invoices',
@@ -105,7 +106,7 @@ export default function SettingsPage() {
         const url = URL.createObjectURL(blob)
         const a = document.createElement('a')
         a.href = url
-        a.download = `vng-export-${stamp}-${table}.csv`
+        a.download = `${BRAND.name.toLowerCase()}-export-${stamp}-${table}.csv`
         a.click()
         URL.revokeObjectURL(url)
         exported++

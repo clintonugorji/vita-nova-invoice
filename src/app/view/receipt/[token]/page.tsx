@@ -1,6 +1,7 @@
 import { createAdminClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
 import { formatCurrency, formatDate } from '@/lib/utils'
+import { BRAND } from '@/config/branding'
 
 export default async function PublicReceiptPage({
   params,
@@ -45,10 +46,10 @@ export default async function PublicReceiptPage({
     if (schedules && schedules.length > 0) nextInstallment = schedules[0]
   }
 
-  const companyName    = process.env.NEXT_PUBLIC_COMPANY_NAME    ?? 'VITA NOVA GROUP'
+  const companyName    = BRAND.name
   const companyAddress = process.env.NEXT_PUBLIC_COMPANY_ADDRESS ?? 'No.8, Lake Chad Crescent, Maitama, Abuja.'
   const companyPhone   = process.env.NEXT_PUBLIC_COMPANY_PHONE   ?? '+2348088880619'
-  const companyEmail   = process.env.NEXT_PUBLIC_COMPANY_EMAIL   ?? 'info@vitanovagroup.ng'
+  const companyEmail   = process.env.NEXT_PUBLIC_COMPANY_EMAIL   ?? BRAND.supportEmail
   const bankName       = process.env.NEXT_PUBLIC_BANK_NAME       ?? 'Lotus Bank'
   const accountName    = process.env.NEXT_PUBLIC_ACCOUNT_NAME    ?? 'VITA NOVA GENERAL ENTERPRISES'
   const accountNo      = process.env.NEXT_PUBLIC_ACCOUNT_NO      ?? '1009179526'

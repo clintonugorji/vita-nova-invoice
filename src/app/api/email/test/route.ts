@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { verifyEmail, sendEmail, isEmailConfigured } from '@/lib/mailer'
+import { BRAND } from '@/config/branding'
 
 // GET  /api/email/test  → verifies SMTP connection (no email sent)
 // POST /api/email/test  { to } → sends a real test email to `to`
@@ -37,10 +38,10 @@ export async function POST(req: NextRequest) {
   try {
     await sendEmail({
       to: recipient,
-      subject: 'Vita Nova Group — Email Test',
+      subject: `${BRAND.name} — Email Test`,
       html: `<div style="font-family:sans-serif;padding:20px">
         <h2 style="color:#111827">Email is working ✅</h2>
-        <p>This is a test message from your Vita Nova Group invoice system. If you received this, outgoing email is configured correctly.</p>
+        <p>This is a test message from your ${BRAND.name} system. If you received this, outgoing email is configured correctly.</p>
       </div>`,
     })
     return NextResponse.json({ ok: true, sentTo: recipient })

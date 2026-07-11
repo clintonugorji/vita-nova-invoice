@@ -8,25 +8,25 @@ const GRAPH_URL = 'https://graph.facebook.com/v18.0'
 export const WA_TEMPLATES = {
   invoice: {
     name: 'invoice_notification',
-    // Body: "Hello {{1}}, your invoice {{2}} for {{3}} is ready. Due: {{4}}. — Vita Nova Group"
+    // Body: "Hello {{1}}, your invoice {{2}} for {{3}} is ready. Due: {{4}}. — Reycord"
     params: (clientName: string, invoiceNumber: string, amount: number, dueDate: string) =>
       [clientName, invoiceNumber, formatCurrencyPDF(amount), dueDate],
   },
   payment_due: {
     name: 'payment_due_reminder',
-    // Body: "Hello {{1}}, invoice {{2}} for {{3}} is due on {{4}}. Please arrange payment. — Vita Nova Group"
+    // Body: "Hello {{1}}, invoice {{2}} for {{3}} is due on {{4}}. Please arrange payment. — Reycord"
     params: (clientName: string, invoiceNumber: string, amount: number, dueDate: string) =>
       [clientName, invoiceNumber, formatCurrencyPDF(amount), dueDate],
   },
   overdue: {
     name: 'payment_overdue',
-    // Body: "Hello {{1}}, invoice {{2}} for {{3}} is now overdue. Please contact us immediately. — Vita Nova Group"
+    // Body: "Hello {{1}}, invoice {{2}} for {{3}} is now overdue. Please contact us immediately. — Reycord"
     params: (clientName: string, invoiceNumber: string, amount: number) =>
       [clientName, invoiceNumber, formatCurrencyPDF(amount)],
   },
   payment_confirmation: {
     name: 'payment_confirmation',
-    // Body: "Hello {{1}}, we have received your payment of {{2}} (Ref: {{3}}). Thank you! — Vita Nova Group"
+    // Body: "Hello {{1}}, we have received your payment of {{2}} (Ref: {{3}}). Thank you! — Reycord"
     params: (clientName: string, amount: number, reference: string) =>
       [clientName, formatCurrencyPDF(amount), reference],
   },

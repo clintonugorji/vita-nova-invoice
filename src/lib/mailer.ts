@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer'
+import { BRAND } from '@/config/branding'
 
 // Two transports, picked automatically:
 //  1. Brevo HTTP API  — preferred; used when BREVO_API_KEY is set. No SMTP,
@@ -13,7 +14,7 @@ export const EMAIL_PASS = process.env.SMTP_PASS ?? process.env.GMAIL_APP_PASSWOR
 const SMTP_HOST = process.env.SMTP_HOST ?? 'smtp-mail.outlook.com'
 const SMTP_PORT = Number(process.env.SMTP_PORT ?? 587)
 
-export const FROM_NAME    = process.env.EMAIL_FROM_NAME    ?? 'Vita Nova Group'
+export const FROM_NAME    = BRAND.emailName
 export const FROM_ADDRESS = process.env.EMAIL_FROM_ADDRESS ?? EMAIL_USER
 
 // True when email is fully configured — used by route guards

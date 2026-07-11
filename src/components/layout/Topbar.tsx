@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { Menu, Bell, LogOut, ChevronDown, User, Settings } from 'lucide-react'
 import { createClient } from '@/lib/supabase/browser'
 import { Profile } from '@/types/database'
+import { BRAND } from '@/config/branding'
 
 interface TopbarProps {
   profile: Profile
@@ -33,7 +34,7 @@ export function Topbar({ profile, onMenuClick }: TopbarProps) {
         </button>
         <div className="hidden lg:block">
           <p className="text-sm font-semibold text-gray-900">
-            {process.env.NEXT_PUBLIC_COMPANY_NAME ?? 'Vita Nova Group'}
+            {BRAND.name}
           </p>
         </div>
       </div>

@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/browser'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
+import { BRAND } from '@/config/branding'
 
 export default function LoginPage() {
   const [email, setEmail]       = useState('')
@@ -48,11 +49,11 @@ export default function LoginPage() {
         <div className="px-8 pt-8 pb-6 text-center border-b border-gray-100">
           <div className="flex items-center justify-center mb-4">
             <div className="w-16 h-16 rounded-2xl overflow-hidden bg-gray-900">
-              <img src="/logo.png" alt="Vita Nova Group" className="w-full h-full object-contain" />
+              <img src={BRAND.logoPath} alt={BRAND.name} className="w-full h-full object-contain" />
             </div>
           </div>
-          <h1 className="text-xl font-bold text-gray-900">Vita Nova Group</h1>
-          <p className="text-sm text-gray-400 mt-1">Invoice Management System</p>
+          <h1 className="text-xl font-bold text-gray-900">{BRAND.name}</h1>
+          <p className="text-sm text-gray-400 mt-1">{BRAND.tagline}</p>
         </div>
 
         {/* Form */}
@@ -111,7 +112,7 @@ export default function LoginPage() {
       </div>
 
       <p className="text-center text-gray-400 text-xs mt-6">
-        © 2025 Vita Nova Group. All rights reserved.
+        {BRAND.copyright}
       </p>
     </div>
   )

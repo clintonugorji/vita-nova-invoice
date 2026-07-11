@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { sendEmail, isEmailConfigured } from '@/lib/mailer'
 import { rateLimit } from '@/lib/rate-limit'
+import { BRAND } from '@/config/branding'
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   if (!isEmailConfigured()) {
@@ -34,7 +35,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const body = await req.json().catch(() => ({}))
   const { pdfBase64, pdfFilename } = body as { pdfBase64?: string; pdfFilename?: string }
 
-  const companyName = process.env.NEXT_PUBLIC_COMPANY_NAME ?? 'VITA NOVA GROUP'
+  const companyName = BRAND.name
   const appUrl      = process.env.NEXT_PUBLIC_APP_URL ?? ''
   const viewUrl     = appUrl && (receipt as any).public_token ? `${appUrl}/view/receipt/${(receipt as any).public_token}` : null
   const payment = receipt.payment as any

@@ -7,6 +7,7 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { UserRole } from '@/types/database'
+import { BRAND } from '@/config/branding'
 
 interface NavItem {
   href: string
@@ -46,11 +47,11 @@ export function Sidebar({ role, open, onClose }: SidebarProps) {
       {/* Logo */}
       <div className="flex items-center gap-3 px-5 py-5 border-b border-gray-700/50">
         <div className="w-9 h-9 rounded-xl overflow-hidden bg-white shrink-0">
-          <img src="/logo.png" alt="Vita Nova Group" className="w-full h-full object-contain" />
+          <img src={BRAND.logoPath} alt={BRAND.name} className="w-full h-full object-contain" />
         </div>
         <div>
-          <p className="text-sm font-bold text-white leading-tight">Vita Nova Group</p>
-          <p className="text-xs text-gray-400 leading-tight mt-0.5">Invoice System</p>
+          <p className="text-sm font-bold text-white leading-tight">{BRAND.name}</p>
+          <p className="text-xs text-gray-400 leading-tight mt-0.5">{BRAND.tagline}</p>
         </div>
       </div>
 
@@ -79,7 +80,7 @@ export function Sidebar({ role, open, onClose }: SidebarProps) {
 
       {/* Footer */}
       <div className="px-5 py-4 border-t border-gray-700/50">
-        <p className="text-xs text-gray-500">© 2025 Vita Nova Group</p>
+        <p className="text-xs text-gray-500">{BRAND.copyright}</p>
       </div>
     </div>
   )
