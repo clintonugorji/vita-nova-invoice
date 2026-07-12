@@ -19,14 +19,14 @@ export function StatCard({ label, value, icon: Icon, iconColor = 'text-gray-600'
     <div
       onClick={onClick}
       className={cn(
-        'bg-white rounded-xl border border-gray-200 shadow-sm p-5 transition-all',
+        'bg-white rounded-2xl border border-gray-200/60 shadow-[0_1px_2px_rgba(16,24,40,0.04),0_2px_8px_rgba(16,24,40,0.04)] p-5 transition-all',
         onClick && 'cursor-pointer hover:shadow-md hover:border-gray-300 hover:-translate-y-0.5 active:translate-y-0'
       )}
     >
       <div className="flex items-start justify-between">
         <div className="flex-1 min-w-0">
           <p className="text-xs text-gray-500 font-medium uppercase tracking-wide truncate">{label}</p>
-          <p className="text-2xl font-bold text-gray-900 mt-1.5 truncate">{displayValue}</p>
+          <p className="text-2xl font-bold tracking-tight text-ink mt-1.5 truncate">{displayValue}</p>
           {trend && <p className="text-xs text-gray-400 mt-1">{trend}</p>}
         </div>
         <div className="flex flex-col items-end gap-2 ml-3 shrink-0">

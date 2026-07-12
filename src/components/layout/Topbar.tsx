@@ -24,7 +24,7 @@ export function Topbar({ profile, onMenuClick }: TopbarProps) {
   }
 
   return (
-    <header className="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-4 lg:px-6 shrink-0">
+    <header className="h-16 bg-white/80 backdrop-blur-md border-b border-gray-200/60 flex items-center justify-between px-4 lg:px-6 shrink-0 sticky top-0 z-30">
       <div className="flex items-center gap-3">
         <button
           onClick={onMenuClick}
@@ -33,7 +33,7 @@ export function Topbar({ profile, onMenuClick }: TopbarProps) {
           <Menu size={20} />
         </button>
         <div className="hidden lg:block">
-          <p className="text-sm font-semibold text-gray-900">
+          <p className="text-sm font-semibold tracking-tight text-ink">
             {BRAND.name}
           </p>
         </div>
@@ -47,9 +47,9 @@ export function Topbar({ profile, onMenuClick }: TopbarProps) {
         <div className="relative">
           <button
             onClick={() => setMenuOpen(!menuOpen)}
-            className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-gray-100 transition-colors"
+            className="flex items-center gap-2 px-3 py-2 rounded-full hover:bg-gray-100 transition-colors"
           >
-            <div className="w-7 h-7 rounded-full bg-gray-900 flex items-center justify-center text-white text-xs font-semibold">
+            <div className="w-7 h-7 rounded-full accent-gradient flex items-center justify-center text-white text-xs font-semibold">
               {profile.full_name?.charAt(0).toUpperCase()}
             </div>
             <div className="hidden sm:block text-left">
@@ -62,7 +62,7 @@ export function Topbar({ profile, onMenuClick }: TopbarProps) {
           {menuOpen && (
             <>
               <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} />
-              <div className="absolute right-0 mt-1 w-48 bg-white rounded-lg border border-gray-200 shadow-lg z-20 py-1">
+              <div className="absolute right-0 mt-1 w-48 bg-white rounded-2xl border border-gray-200/60 shadow-lg shadow-gray-900/5 z-20 py-1 animate-modal-in">
                 <div className="px-4 py-2 border-b border-gray-100">
                   <p className="text-xs text-gray-500">Signed in as</p>
                   <p className="text-sm font-medium text-gray-900 truncate">{profile.full_name}</p>

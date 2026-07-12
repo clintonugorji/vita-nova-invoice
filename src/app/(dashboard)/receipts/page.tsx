@@ -182,7 +182,7 @@ export default function ReceiptsPage() {
         value={search}
         onChange={e => setSearch(e.target.value)}
         placeholder="Search by receipt number or client..."
-        className="w-full sm:w-80 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-amber-500"
+        className="w-full sm:w-80 px-3 py-2 text-sm border border-gray-200 rounded-xl focus:outline-none focus:border-ink focus:ring-[3px] focus:ring-ink/10"
       />
 
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">

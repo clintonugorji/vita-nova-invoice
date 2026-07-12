@@ -1,19 +1,156 @@
 @import "tailwindcss";
 
+/* ── Design tokens ─────────────────────────────────────────────
+   Premium fintech language: ink primary, soft neutral surface,
+   warm accent gradient. Referenced as Tailwind utilities via
+   @theme (bg-ink, ring-ink, bg-surface, ...) and as CSS vars. */
+@theme {
+  --color-ink: #191945;
+  --color-ink-hover: #2a2a5e;
+  --color-surface: #f6f6fa;
+}
+
 :root {
-  --background: #f9fafb;
+  --background: #f6f6fa;
   --foreground: #111827;
+  --border-soft: rgba(229, 231, 235, 0.6);
+  --accent-gradient: linear-gradient(
+    135deg,
+    #ffc53d 0%,
+    #ff8a00 35%,
+    #f0426b 70%,
+    #8b5cf6 100%
+  );
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
+  letter-spacing: -0.011em;
 }
 
 * {
   box-sizing: border-box;
+}
+
+::selection {
+  background: rgba(139, 92, 246, 0.2);
+}
+
+/* Keyboard focus: ink outline instead of the browser's blue ring */
+:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: none; /* fields draw their own ink border + soft ring */
+}
+
+/* ── Reusable accents ────────────────────────────────────────── */
+.accent-gradient {
+  background-image: var(--accent-gradient);
+}
+
+/* ── Headings (dashboard-wide): tighter, ink-toned ───────────── */
+main h1,
+main h2 {
+  letter-spacing: -0.02em;
+  color: var(--color-ink);
+}
+
+/* ── Tables (dashboard-wide refinements) ─────────────────────── */
+main table thead th {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 0.6875rem;
+}
+main table tbody tr {
+  transition: background-color 150ms ease;
+}
+
+/* ── Aurora background (auth screens) ────────────────────────── */
+@keyframes aurora {
+  0%, 100% { background-position: 0% 50%; }
+  50%      { background-position: 100% 50%; }
+}
+
+@keyframes aurora-blob {
+  0%   { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(4rem, 2rem, 0) scale(1.15); }
+}
+
+.aurora-bg {
+  background: linear-gradient(
+    115deg,
+    #f6f6fa 0%,
+    #ffe9c8 16%,
+    #fbd3de 32%,
+    #d9d2fb 48%,
+    #4d4d8a 64%,
+    #191945 76%,
+    #3c3c74 86%,
+    #f6f6fa 100%
+  );
+  background-size: 400% 400%;
+  animation: aurora 36s ease-in-out infinite;
+}
+
+.aurora-blob {
+  position: absolute;
+  width: 32rem;
+  height: 32rem;
+  border-radius: 9999px;
+  filter: blur(80px);
+  opacity: 0.5;
+  pointer-events: none;
+}
+.aurora-blob-tr {
+  top: -8rem;
+  right: -8rem;
+  background: linear-gradient(135deg, #ffc53d, #f0426b);
+  animation: aurora-blob 18s ease-in-out infinite alternate;
+}
+.aurora-blob-bl {
+  bottom: -8rem;
+  left: -8rem;
+  background: linear-gradient(135deg, #8b5cf6, #f0426b);
+  animation: aurora-blob 26s ease-in-out infinite alternate-reverse;
+}
+
+/* ── Entrance animations ─────────────────────────────────────── */
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes fade-scale-in {
+  from { opacity: 0; transform: scale(0.97); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+.animate-fade-up {
+  animation: fade-up 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.animate-fade-up-form   { animation: fade-up 700ms cubic-bezier(0.16, 1, 0.3, 1) 150ms both; }
+.animate-fade-up-footer { animation: fade-up 700ms cubic-bezier(0.16, 1, 0.3, 1) 300ms both; }
+.animate-modal-in {
+  animation: fade-scale-in 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* ── Accessibility: disable all decorative motion ────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .aurora-bg,
+  .aurora-blob-tr,
+  .aurora-blob-bl,
+  .animate-fade-up,
+  .animate-fade-up-form,
+  .animate-fade-up-footer,
+  .animate-modal-in {
+    animation: none;
+  }
 }
 
 @media print {

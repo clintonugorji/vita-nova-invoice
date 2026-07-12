@@ -110,7 +110,7 @@ export default function WhatsAppPage() {
           {STATUS_FILTERS.map(s => (
             <button key={s} onClick={() => setStatusFilter(s)}
               className={`px-3 py-1.5 text-xs font-medium rounded-lg capitalize transition-colors ${
-                statusFilter === s ? 'bg-gray-900 text-white' : 'bg-white border border-gray-300 text-gray-600 hover:bg-gray-50'
+                statusFilter === s ? 'bg-ink text-white' : 'bg-white border border-gray-300 text-gray-600 hover:bg-gray-50'
               }`}>
               {s}
             </button>

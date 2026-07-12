@@ -204,15 +204,15 @@ export function InvoiceForm({ defaultValues, preselectedClientId, preselectedSal
             <div key={field.id} className="flex gap-2 items-start">
               <div className="flex-1">
                 <input {...register(`items.${i}.description`)} placeholder="Description"
-                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-amber-500" />
+                  className="w-full px-3 py-2 text-sm border border-gray-200 rounded-xl focus:outline-none focus:border-ink focus:ring-[3px] focus:ring-ink/10" />
               </div>
               <div className="w-20">
                 <input {...register(`items.${i}.quantity`)} placeholder="Qty" type="number" step="0.01"
-                  className="w-full px-2 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-amber-500 text-center" />
+                  className="w-full px-2 py-2 text-sm border border-gray-200 rounded-xl focus:outline-none focus:border-ink focus:ring-[3px] focus:ring-ink/10 text-center" />
               </div>
               <div className="w-32">
                 <input {...register(`items.${i}.unit_price`)} placeholder="Unit Price" type="number" step="0.01"
-                  className="w-full px-2 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-amber-500" />
+                  className="w-full px-2 py-2 text-sm border border-gray-200 rounded-xl focus:outline-none focus:border-ink focus:ring-[3px] focus:ring-ink/10" />
               </div>
               <div className="w-28 pt-2 text-sm font-medium text-gray-700 text-right">
                 {formatCurrency((parseFloat(watchedItems[i]?.quantity) || 0) * (parseFloat(watchedItems[i]?.unit_price) || 0))}

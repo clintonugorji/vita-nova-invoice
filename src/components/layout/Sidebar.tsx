@@ -45,12 +45,10 @@ export function Sidebar({ role, open, onClose }: SidebarProps) {
   const SidebarContent = () => (
     <div className="flex flex-col h-full">
       {/* Logo */}
-      <div className="flex items-center gap-3 px-5 py-5 border-b border-gray-700/50">
-        <div className="w-9 h-9 rounded-xl overflow-hidden bg-white shrink-0">
-          <img src={BRAND.logoPath} alt={BRAND.name} className="w-full h-full object-contain" />
-        </div>
+      <div className="flex items-center gap-3 px-5 py-5 border-b border-gray-200/60">
+        <img src={BRAND.logoPath} alt={BRAND.name} className="w-9 h-9 rounded-xl object-contain shrink-0" />
         <div>
-          <p className="text-sm font-bold text-white leading-tight">{BRAND.name}</p>
+          <p className="text-sm font-bold tracking-tight text-ink leading-tight">{BRAND.name}</p>
           <p className="text-xs text-gray-400 leading-tight mt-0.5">{BRAND.tagline}</p>
         </div>
       </div>
@@ -65,10 +63,10 @@ export function Sidebar({ role, open, onClose }: SidebarProps) {
               href={item.href}
               onClick={onClose}
               className={cn(
-                'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all',
+                'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all',
                 isActive
-                  ? 'bg-white text-gray-900 shadow-sm'
-                  : 'text-gray-300 hover:bg-gray-700/60 hover:text-white'
+                  ? 'bg-ink text-white shadow-sm'
+                  : 'text-gray-500 hover:bg-gray-100 hover:text-gray-900'
               )}
             >
               <item.icon size={16} />
@@ -79,24 +77,24 @@ export function Sidebar({ role, open, onClose }: SidebarProps) {
       </nav>
 
       {/* Footer */}
-      <div className="px-5 py-4 border-t border-gray-700/50">
-        <p className="text-xs text-gray-500">{BRAND.copyright}</p>
+      <div className="px-5 py-4 border-t border-gray-200/60">
+        <p className="text-xs text-gray-400">{BRAND.copyright}</p>
       </div>
     </div>
   )
 
   return (
     <>
-      <aside className="hidden lg:flex flex-col w-60 bg-gray-900 shrink-0 h-screen sticky top-0">
+      <aside className="hidden lg:flex flex-col w-60 bg-white border-r border-gray-200/60 shrink-0 h-screen sticky top-0">
         <SidebarContent />
       </aside>
 
       {open && (
         <div className="lg:hidden fixed inset-0 z-40 flex">
-          <div className="fixed inset-0 bg-black/50" onClick={onClose} />
-          <aside className="relative z-50 flex flex-col w-60 bg-gray-900 h-full shadow-xl">
-            <button onClick={onClose} className="absolute top-4 right-4 text-gray-400 hover:text-white">
-              <X size={20} />
+          <div className="fixed inset-0 bg-gray-950/30 backdrop-blur-sm" onClick={onClose} />
+          <aside className="relative z-50 flex flex-col w-60 bg-white h-full shadow-xl">
+            <button onClick={onClose} className="absolute top-4 right-4 p-1.5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100">
+              <X size={18} />
             </button>
             <SidebarContent />
           </aside>

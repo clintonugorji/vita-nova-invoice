@@ -295,7 +295,7 @@ export default function ReconciliationPage() {
           />
           <input
             value={bankName} onChange={e => setBankName(e.target.value)} placeholder="Bank name (e.g. Zenith)"
-            className="px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-amber-500"
+            className="px-3 py-2 text-sm border border-gray-200 rounded-xl focus:outline-none focus:border-ink focus:ring-[3px] focus:ring-ink/10"
           />
         </div>
 

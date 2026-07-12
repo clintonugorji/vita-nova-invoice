@@ -43,30 +43,26 @@ export default function LoginPage() {
 
   return (
     <div className="w-full max-w-md">
-      <div className="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden">
+      <div className="bg-white rounded-3xl shadow-xl shadow-gray-950/10 overflow-hidden animate-fade-up">
 
         {/* Header */}
-        <div className="px-8 pt-8 pb-6 text-center border-b border-gray-100">
-          <div className="flex items-center justify-center mb-4">
-            <div className="w-16 h-16 rounded-2xl overflow-hidden bg-gray-900">
-              <img src={BRAND.logoPath} alt={BRAND.name} className="w-full h-full object-contain" />
-            </div>
-          </div>
-          <h1 className="text-xl font-bold text-gray-900">{BRAND.name}</h1>
+        <div className="px-8 sm:px-10 pt-10 pb-2 text-center">
+          <img src={BRAND.logoPath} alt={BRAND.name} className="w-24 h-24 mx-auto object-contain" />
+          <h1 className="text-2xl font-bold tracking-tight text-ink mt-2">{BRAND.name}</h1>
           <p className="text-sm text-gray-400 mt-1">{BRAND.tagline}</p>
         </div>
 
         {/* Form */}
-        <div className="px-8 py-7">
+        <div className="px-8 sm:px-10 py-8 animate-fade-up-form">
           <h2 className="text-base font-semibold text-gray-800 mb-5">
             {mode === 'reset' ? 'Reset your password' : 'Sign in to your account'}
           </h2>
 
           {error && (
-            <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">{error}</div>
+            <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700">{error}</div>
           )}
           {info && (
-            <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-sm text-green-700">{info}</div>
+            <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-xl text-sm text-green-700">{info}</div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -99,7 +95,7 @@ export default function LoginPage() {
             <button
               type="button"
               onClick={() => { setMode(mode === 'signin' ? 'reset' : 'signin'); setError(''); setInfo('') }}
-              className="text-sm text-gray-600 hover:text-gray-900 hover:underline"
+              className="text-sm text-gray-600 hover:text-ink hover:underline transition-colors"
             >
               {mode === 'signin' ? 'Forgot your password?' : 'Back to sign in'}
             </button>
@@ -111,9 +107,11 @@ export default function LoginPage() {
         </div>
       </div>
 
-      <p className="text-center text-gray-400 text-xs mt-6">
-        {BRAND.copyright}
-      </p>
+      <div className="text-center mt-6 animate-fade-up-footer">
+        <p className="inline-block text-xs text-gray-600 bg-white/60 backdrop-blur-md rounded-full px-4 py-1.5">
+          {BRAND.copyright}
+        </p>
+      </div>
     </div>
   )
 }
