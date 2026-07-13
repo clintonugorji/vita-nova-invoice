@@ -37,15 +37,15 @@ export default function ResetPasswordPage() {
 
   return (
     <AuroraBackground>
-      <div className="w-full max-w-md">
+      <div className="w-[80%] max-w-[360px]">
         <div className="bg-white rounded-3xl shadow-xl shadow-gray-950/10 overflow-hidden animate-fade-up">
-          <div className="px-8 sm:px-10 pt-10 pb-2 text-center">
-            <img src={BRAND.logoPath} alt={BRAND.name} className="w-24 h-24 mx-auto object-contain" />
-            <h1 className="text-2xl font-bold tracking-tight text-ink mt-2">Set a new password</h1>
+          <div className="px-8 pt-6 pb-0 text-center">
+            <img src={BRAND.logoPath} alt={BRAND.name} className="w-40 h-40 -my-4 mx-auto object-contain" />
+            <h1 className="text-lg font-bold tracking-tight text-ink">Set a new password</h1>
             <p className="text-sm text-gray-400 mt-1">Choose a password you haven't used before</p>
           </div>
 
-          <div className="px-8 sm:px-10 py-8 animate-fade-up-form">
+          <div className="px-8 py-6 animate-fade-up-form">
             {error && <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">{error}</div>}
             {info  && <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-sm text-green-700">{info}</div>}
 
