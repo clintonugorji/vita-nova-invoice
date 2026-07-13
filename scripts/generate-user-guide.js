@@ -1,12 +1,14 @@
-/* Generates the VNG Invoice System user guide PDF.
-   Run: node scripts/generate-user-guide.js  > writes VNG-Invoice-User-Guide.pdf */
+/* Generates the Reycord user guide PDF.
+   Run: node scripts/generate-user-guide.js  > writes Reycord-User-Guide.pdf */
+// Keep in sync with src/config/branding.ts (this script runs outside the TS build)
+const BRAND_NAME = 'Reycord'
 const { jsPDF } = require('jspdf')
 const autoTable = require('jspdf-autotable').default
 const fs = require('fs')
 const path = require('path')
 
-const DARK = [17, 24, 39], MID = [75, 85, 99], LIGHT = [243, 244, 246]
-const ACCENT = [217, 119, 6], WHITE = [255, 255, 255]
+const DARK = [25, 25, 69], MID = [92, 92, 138], LIGHT = [243, 244, 246]
+const ACCENT = [255, 138, 0], WHITE = [255, 255, 255]
 
 const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
 const pageW = doc.internal.pageSize.getWidth()
@@ -22,7 +24,7 @@ function footerAllPages() {
     doc.setFillColor(...DARK)
     doc.rect(0, pageH - 10, pageW, 10, 'F')
     doc.setFontSize(7); doc.setFont('helvetica', 'normal'); doc.setTextColor(...LIGHT)
-    doc.text('VNG Invoice System — User Guide & Operations Manual', M, pageH - 4)
+    doc.text(BRAND_NAME + ' — User Guide & Operations Manual', M, pageH - 4)
     doc.text(`Page ${i - 1}`, pageW - M, pageH - 4, { align: 'right' })
   }
 }
@@ -120,12 +122,12 @@ doc.setFillColor(...DARK); doc.rect(0, 0, pageW, pageH, 'F')
 doc.setFillColor(...ACCENT); doc.rect(0, 0, pageW, 4, 'F')
 doc.setTextColor(...WHITE)
 doc.setFontSize(13); doc.setFont('helvetica', 'bold')
-doc.text('VITA NOVA GROUP', M, 50)
+doc.text(BRAND_NAME.toUpperCase(), M, 50)
 doc.setDrawColor(...ACCENT); doc.setLineWidth(0.6)
 doc.line(M, 56, M + 60, 56)
 doc.setFontSize(30)
-doc.text('Invoice & Payment', M, 105)
-doc.text('Management System', M, 118)
+doc.text('Track Clients.', M, 105)
+doc.text('Record Payments.', M, 118)
 doc.setFontSize(15); doc.setTextColor(...ACCENT)
 doc.text('User Guide & Operations Manual', M, 132)
 doc.setFontSize(9); doc.setFont('helvetica', 'normal'); doc.setTextColor(200, 205, 215)
@@ -133,12 +135,12 @@ doc.text('How the system works, how to use it day to day,', M, 150)
 doc.text('and the routines that keep the company’s financial records safe.', M, 156)
 doc.setFontSize(8)
 doc.text(`Version 1.0  •  June 2026`, M, pageH - 30)
-doc.text('Internal use only — do not distribute outside Vita Nova Group.', M, pageH - 24)
+doc.text('Internal use only — do not distribute outside the company.', M, pageH - 24)
 
 // ════════ 1. WHAT THE SYSTEM DOES ════════
 doc.addPage(); y = 18
 h1('1. What This System Does')
-p('The VNG Invoice System is the company’s single source of truth for money: every property sale, every invoice issued, every naira received, and every balance still owed. It replaces spreadsheets and scattered records with one secure platform that the whole finance team shares.')
+p('Reycord is the company’s single source of truth for money: every property sale, every invoice issued, every naira received, and every balance still owed. It replaces spreadsheets and scattered records with one secure platform that the whole finance team shares.')
 p('In one sentence: record sales and payments here, and the system handles invoices, receipts, balances, reminders, and reports — while making it impossible to quietly change the past.', { bold: true })
 h2('The modules')
 table(['Module', 'What it is for'], [
@@ -272,6 +274,6 @@ callout('Golden rule: this system is the company’s financial memory. Record ev
 
 footerAllPages()
 
-const out = path.join(__dirname, '..', 'VNG-Invoice-User-Guide.pdf')
+const out = path.join(__dirname, '..', 'Reycord-User-Guide.pdf')
 fs.writeFileSync(out, Buffer.from(doc.output('arraybuffer')))
 console.log('written', out, `(${doc.getNumberOfPages()} pages)`)

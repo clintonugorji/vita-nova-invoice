@@ -21,7 +21,7 @@ schema from migrations, data from CSVs.
 
 ## If the database is lost or corrupted
 
-**Who acts:** the admin (currently the "Vita Nova" account holder).
+**Who acts:** the system admin account holder.
 **Who to inform:** Company Owner and finance lead, immediately.
 
 ### Preferred path (Supabase Pro backup exists)

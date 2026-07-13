@@ -5,11 +5,7 @@ import { BRAND } from '@/config/branding'
 import { formatCurrencyPDF, calculateInvoiceTotals } from '@/lib/utils'
 const fmt = formatCurrencyPDF
 
-// Company brand colours (charcoal / grey / white)
-const BRAND_DARK: [number, number, number] = [17, 24, 39]    // #111827
-const BRAND_MID: [number, number, number]  = [75, 85, 99]    // #4b5563
-const BRAND_LIGHT: [number, number, number]= [243, 244, 246] // #f3f4f6
-const WHITE: [number, number, number]      = [255, 255, 255]
+import { BRAND_DARK, BRAND_MID, BRAND_LIGHT, WHITE, drawAccentStripe } from './pdfBrand'
 
 async function loadImageAsDataUrl(src: string): Promise<string | null> {
   try {
@@ -48,9 +44,8 @@ export async function generateInvoicePDF(invoice: Invoice, options?: { returnBas
   doc.setFillColor(...BRAND_DARK)
   doc.rect(0, 0, pageW, 42, 'F')
 
-  // Thin accent stripe at top
-  doc.setFillColor(...BRAND_MID)
-  doc.rect(0, 0, pageW, 3, 'F')
+  // Thin accent gradient stripe at top
+  drawAccentStripe(doc, 0, pageW, 3)
 
   // Load & place logo
   const logoDataUrl = await loadImageAsDataUrl(BRAND.logoPath)
