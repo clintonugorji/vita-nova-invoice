@@ -121,6 +121,58 @@ main table tbody tr {
   animation: aurora-blob 26s ease-in-out infinite alternate-reverse;
 }
 
+/* ── Financial market motion layer (auth screens) ────────────── */
+@keyframes fin-pan {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+
+.fin-motion {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 46%;
+  opacity: 0.55;
+  pointer-events: none;
+  overflow: hidden;
+  /* fade the scene out towards the top so it never fights the card */
+  mask-image: linear-gradient(to top, black 50%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to top, black 50%, transparent 100%);
+}
+.fin-track {
+  display: flex;
+  width: 200%;
+  height: 100%;
+  animation: fin-pan 48s linear infinite;
+}
+.fin-track svg {
+  width: 50%;
+  height: 100%;
+  flex-shrink: 0;
+}
+.fin-grid line {
+  stroke: rgba(255, 255, 255, 0.10);
+  stroke-width: 1;
+}
+.fin-candles rect {
+  fill: rgba(255, 255, 255, 0.14);
+}
+.fin-candles line {
+  stroke: rgba(255, 255, 255, 0.18);
+  stroke-width: 2;
+}
+.fin-area {
+  fill: rgba(255, 255, 255, 0.10);
+}
+.fin-line {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.75);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
 /* ── Entrance animations ─────────────────────────────────────── */
 @keyframes fade-up {
   from { opacity: 0; transform: translateY(16px); }
@@ -145,6 +197,7 @@ main table tbody tr {
   .aurora-bg,
   .aurora-blob-tr,
   .aurora-blob-bl,
+  .fin-track,
   .animate-fade-up,
   .animate-fade-up-form,
   .animate-fade-up-footer,
