@@ -2,7 +2,8 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Menu, Bell, LogOut, ChevronDown, User, Settings } from 'lucide-react'
+import { Menu, LogOut, ChevronDown, Settings } from 'lucide-react'
+import { NotificationsBell } from '@/components/layout/NotificationsBell'
 import { createClient } from '@/lib/supabase/browser'
 import { Profile } from '@/types/database'
 import { BRAND } from '@/config/branding'
@@ -40,9 +41,7 @@ export function Topbar({ profile, onMenuClick }: TopbarProps) {
       </div>
 
       <div className="flex items-center gap-2">
-        <button className="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg relative">
-          <Bell size={18} />
-        </button>
+        <NotificationsBell />
 
         <div className="relative">
           <button

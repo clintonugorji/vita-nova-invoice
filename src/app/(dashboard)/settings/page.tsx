@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/browser'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { PageLoader } from '@/components/ui/Spinner'
-import { User, Lock, CheckCircle, Mail, CalendarOff, Unlock, Database, Download } from 'lucide-react'
+import { User, Lock, CheckCircle, Mail, CalendarOff, Unlock, Database, Download, Bug } from 'lucide-react'
 import { BRAND } from '@/config/branding'
 
 const EXPORT_TABLES = [
@@ -49,6 +49,11 @@ export default function SettingsPage() {
 
   const [exportBusy, setExportBusy] = useState(false)
   const [exportMsg, setExportMsg] = useState('')
+
+  const [sentryBusy, setSentryBusy] = useState(false)
+  const [sentryMsg, setSentryMsg] = useState('')
+  // Baked at build time — true only when the DSN env var was set on deploy
+  const sentryConfigured = Boolean(process.env.NEXT_PUBLIC_SENTRY_DSN)
 
   const supabase = createClient()
 
@@ -119,6 +124,33 @@ export default function SettingsPage() {
     } finally {
       setExportBusy(false)
     }
+  }
+
+  const testServerError = async () => {
+    setSentryBusy(true)
+    setSentryMsg('')
+    try {
+      const res = await fetch('/api/debug/sentry')
+      if (res.status === 500) {
+        setSentryMsg(`success:Server error thrown and captured by the error handler${sentryConfigured ? ' — it should appear in Sentry Issues within a minute.' : '. Add SENTRY_DSN in Vercel for it to reach Sentry.'}`)
+      } else {
+        const d = await res.json().catch(() => ({} as { error?: string }))
+        setSentryMsg(`error:${d.error ?? `Unexpected response (${res.status})`}`)
+      }
+    } catch {
+      setSentryMsg('success:Server error thrown — check Sentry Issues.')
+    } finally {
+      setSentryBusy(false)
+    }
+  }
+
+  const testClientError = () => {
+    setSentryMsg(`success:Client error thrown (visible in the browser console)${sentryConfigured ? ' — it should appear in Sentry Issues within a minute.' : '. Add NEXT_PUBLIC_SENTRY_DSN in Vercel for it to reach Sentry.'}`)
+    // Throw outside React so it surfaces as a real uncaught error,
+    // exactly what Sentry's global handler is meant to catch.
+    setTimeout(() => {
+      throw new Error(`Sentry client test error — triggered from Settings at ${new Date().toISOString()}`)
+    }, 50)
   }
 
   const checkEmail = async () => {
@@ -358,6 +390,34 @@ export default function SettingsPage() {
           )}
           <div className="flex justify-end">
             <Button loading={exportBusy} onClick={exportAllData}><Download size={14} /> Export All Data</Button>
+          </div>
+        </div>
+      )}
+
+      {/* Error Monitoring (Sentry) — admin only */}
+      {isAdmin && (
+        <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6 space-y-4">
+          <div className="flex items-center gap-2 mb-2">
+            <Bug size={16} className="text-gray-500" />
+            <h2 className="font-semibold text-gray-900">Error Monitoring</h2>
+            <span className={`ml-auto text-xs font-medium px-2.5 py-0.5 rounded-full ${sentryConfigured ? 'bg-green-50 text-green-700 ring-1 ring-inset ring-green-600/10' : 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/10'}`}>
+              {sentryConfigured ? 'Sentry connected' : 'Sentry not configured'}
+            </span>
+          </div>
+          <p className="text-sm text-gray-500">
+            Deliberately trigger a test error to prove crash reporting works end-to-end.
+            Nothing breaks for other users — the error is contained to this test.
+            {!sentryConfigured && ' To connect Sentry: create a free project at sentry.io, then add SENTRY_DSN and NEXT_PUBLIC_SENTRY_DSN in Vercel and redeploy.'}
+          </p>
+          {sentryMsg && (
+            <div className={`flex items-center gap-2 text-sm p-3 rounded-lg ${sentryMsg.startsWith('success') ? 'bg-green-50 text-green-700 border border-green-200' : 'bg-red-50 text-red-700 border border-red-200'}`}>
+              {sentryMsg.startsWith('success') && <CheckCircle size={14} className="shrink-0" />}
+              <span>{sentryMsg.replace(/^(success|error):/, '')}</span>
+            </div>
+          )}
+          <div className="flex justify-end gap-3">
+            <Button variant="outline" onClick={testClientError}>Throw Client Error</Button>
+            <Button variant="outline" loading={sentryBusy} onClick={testServerError}>Throw Server Error</Button>
           </div>
         </div>
       )}

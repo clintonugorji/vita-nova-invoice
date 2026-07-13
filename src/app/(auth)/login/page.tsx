@@ -42,18 +42,20 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="w-[80%] max-w-[360px] max-h-full">
-      <div className="bg-white rounded-3xl shadow-xl shadow-gray-950/10 overflow-y-auto max-h-[88dvh] animate-fade-up">
+    <div className="w-[80%] max-w-[360px]">
+      <div className="bg-white rounded-3xl shadow-xl shadow-gray-950/10 animate-fade-up">
 
-        {/* Header — the logo carries the wordmark, so no separate heading */}
-        <div className="px-8 pt-4 pb-0 text-center">
-          <img src={BRAND.logoPath} alt={BRAND.name} className="w-28 h-28 -my-3 sm:w-40 sm:h-40 sm:-my-4 mx-auto object-contain" />
+        {/* Header — the logo carries the wordmark, so no separate heading.
+            Logo height flexes with the viewport so the card always fits on screen. */}
+        <div className="px-8 pt-3 pb-0 text-center">
+          <img src={BRAND.logoPath} alt={BRAND.name}
+            className="h-[clamp(4.5rem,16dvh,9rem)] w-auto -my-3 mx-auto object-contain" />
           <p className="text-sm text-gray-400">{BRAND.tagline}</p>
         </div>
 
         {/* Form */}
-        <div className="px-8 py-5 animate-fade-up-form">
-          <h2 className="text-base font-semibold text-gray-800 mb-5">
+        <div className="px-8 pt-4 pb-5 animate-fade-up-form">
+          <h2 className="text-base font-semibold text-gray-800 mb-3">
             {mode === 'reset' ? 'Reset your password' : 'Sign in to your account'}
           </h2>
 
@@ -64,7 +66,7 @@ export default function LoginPage() {
             <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-xl text-sm text-green-700">{info}</div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-3">
             <Input
               label="Email Address"
               type="email"
@@ -90,7 +92,7 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          <div className="text-center mt-4">
+          <div className="text-center mt-3">
             <button
               type="button"
               onClick={() => { setMode(mode === 'signin' ? 'reset' : 'signin'); setError(''); setInfo('') }}
@@ -100,13 +102,13 @@ export default function LoginPage() {
             </button>
           </div>
 
-          <p className="text-center text-xs text-gray-400 mt-5">
+          <p className="text-center text-xs text-gray-400 mt-3">
             New staff accounts are created by an administrator.
           </p>
         </div>
       </div>
 
-      <div className="text-center mt-4 animate-fade-up-footer">
+      <div className="text-center mt-3 animate-fade-up-footer">
         <p className="inline-block text-xs text-gray-600 bg-white/60 backdrop-blur-md rounded-full px-4 py-1.5">
           {BRAND.copyright}
         </p>
