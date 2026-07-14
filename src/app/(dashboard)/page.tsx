@@ -27,9 +27,11 @@ export default function DashboardPage() {
 
   useEffect(() => {
     const load = async () => {
-      // Auto-overdue is handled by a Supabase pg_cron job hourly — no per-page-load update needed.
+      // Overdue is derived from due_date at read time (not the cron-updated
+      // status flag) so a freshly-due invoice counts immediately.
       // Aggregates are computed server-side in one pass (dashboard_stats / dashboard_monthly)
       // instead of pulling every payment/invoice into the browser — correct AND scalable.
+      const todayStr = new Date().toISOString().split('T')[0]
       const [
         { data: statsData },
         { data: monthly },
@@ -38,7 +40,11 @@ export default function DashboardPage() {
       ] = await Promise.all([
         supabase.rpc('dashboard_stats'),
         supabase.rpc('dashboard_monthly', { p_months: 6 }),
-        supabase.from('invoices').select('*, client:clients(client_name, email)').eq('status', 'overdue').limit(5),
+        supabase.from('invoices').select('*, client:clients(client_name, email)')
+          .in('status', ['sent', 'overdue'])
+          .lt('due_date', todayStr)
+          .is('deleted_at', null)
+          .limit(5),
         supabase.from('payments').select('*, sale:sales(sale_price, client:clients(client_name), property:properties(estate_name, plot_number))').order('created_at', { ascending: false }).limit(5),
       ])
 
@@ -87,7 +93,8 @@ export default function DashboardPage() {
           .limit(10),
         supabase.from('payment_schedules')
           .select('*, sale:sales(client:clients(client_name), property:properties(estate_name, plot_number))')
-          .eq('status', 'overdue')
+          .in('status', ['pending', 'partial', 'overdue'])
+          .lt('due_date', today)
           .order('due_date')
           .limit(10),
       ])

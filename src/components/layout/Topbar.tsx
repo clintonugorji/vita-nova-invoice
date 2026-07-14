@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Menu, LogOut, ChevronDown, Settings } from 'lucide-react'
@@ -15,8 +15,27 @@ interface TopbarProps {
 
 export function Topbar({ profile, onMenuClick }: TopbarProps) {
   const [menuOpen, setMenuOpen] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
   const router = useRouter()
   const supabase = createClient()
+
+  // Close on outside click/Escape. Document listener rather than a fixed
+  // overlay — the header's backdrop-blur traps fixed elements inside it.
+  useEffect(() => {
+    if (!menuOpen) return
+    const onPointerDown = (e: MouseEvent | TouchEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenuOpen(false) }
+    document.addEventListener('mousedown', onPointerDown)
+    document.addEventListener('touchstart', onPointerDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown)
+      document.removeEventListener('touchstart', onPointerDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [menuOpen])
 
   const handleSignOut = async () => {
     await supabase.auth.signOut()
@@ -43,7 +62,7 @@ export function Topbar({ profile, onMenuClick }: TopbarProps) {
       <div className="flex items-center gap-2">
         <NotificationsBell />
 
-        <div className="relative">
+        <div className="relative" ref={menuRef}>
           <button
             onClick={() => setMenuOpen(!menuOpen)}
             className="flex items-center gap-2 px-3 py-2 rounded-full hover:bg-gray-100 transition-colors"
@@ -60,7 +79,6 @@ export function Topbar({ profile, onMenuClick }: TopbarProps) {
 
           {menuOpen && (
             <>
-              <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} />
               <div className="absolute right-0 mt-1 w-48 bg-white rounded-2xl border border-gray-200/60 shadow-lg shadow-gray-900/5 z-20 py-1 animate-modal-in">
                 <div className="px-4 py-2 border-b border-gray-100">
                   <p className="text-xs text-gray-500">Signed in as</p>
