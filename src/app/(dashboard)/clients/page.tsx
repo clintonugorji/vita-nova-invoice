@@ -67,8 +67,27 @@ export default function ClientsPage() {
   }
 
   const handleDelete = async (id: string) => {
+    // Clients with financial history are protected by DB constraints —
+    // check first so the user gets a clear explanation instead of silence.
+    const [{ count: sales }, { count: invoices }, { count: receipts }] = await Promise.all([
+      supabase.from('sales').select('id', { count: 'exact', head: true }).eq('client_id', id),
+      supabase.from('invoices').select('id', { count: 'exact', head: true }).eq('client_id', id),
+      supabase.from('receipts').select('id', { count: 'exact', head: true }).eq('client_id', id),
+    ])
+    const links: string[] = []
+    if (sales) links.push(`${sales} sale${sales > 1 ? 's' : ''}`)
+    if (invoices) links.push(`${invoices} invoice${invoices > 1 ? 's' : ''}`)
+    if (receipts) links.push(`${receipts} receipt${receipts > 1 ? 's' : ''}`)
+    if (links.length > 0) {
+      alert(`This client cannot be deleted — they have ${links.join(', ')} on record. Financial records must stay traceable to their client. You can edit the client's details instead.`)
+      return
+    }
     if (!confirm('Delete this client? This cannot be undone.')) return
-    await supabase.from('clients').delete().eq('id', id)
+    const { error } = await supabase.from('clients').delete().eq('id', id)
+    if (error) {
+      alert(`Could not delete client: ${error.message}`)
+      return
+    }
     fetchClients()
   }
 
