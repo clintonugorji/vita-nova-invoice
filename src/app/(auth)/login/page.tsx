@@ -48,15 +48,15 @@ export default function LoginPage() {
 
         {/* Header — the logo carries the wordmark, so no separate heading.
             Logo height flexes with the viewport so the card always fits on screen. */}
-        <div className="px-8 pt-2 pb-0 text-center">
+        <div className="px-8 pt-3 pb-0 text-center">
           <img src={BRAND.logoPath} alt={BRAND.name}
-            className="h-[clamp(4rem,13dvh,7rem)] w-auto -my-2 mx-auto object-contain" />
-          <p className="text-xs text-gray-400">{BRAND.tagline}</p>
+            className="h-[clamp(4.5rem,18dvh,9rem)] w-auto -my-3 mx-auto object-contain" />
+          <p className="text-sm text-gray-400">{BRAND.tagline}</p>
         </div>
 
         {/* Form */}
-        <div className="px-8 pt-3 pb-4 animate-fade-up-form">
-          <h2 className="text-sm font-semibold text-gray-800 mb-3">
+        <div className="px-8 pt-4 pb-5 animate-fade-up-form">
+          <h2 className="text-base font-semibold text-gray-800 mb-4">
             {mode === 'reset' ? 'Reset your password' : 'Sign in to your account'}
           </h2>
 
@@ -67,7 +67,7 @@ export default function LoginPage() {
             <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-xl text-sm text-green-700">{info}</div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-3">
+          <form onSubmit={handleSubmit} className="space-y-3.5">
             <Input
               label="Email Address"
               type="email"
@@ -88,7 +88,7 @@ export default function LoginPage() {
                 autoComplete="current-password"
               />
             )}
-            <Button type="submit" loading={loading} className="w-full">
+            <Button type="submit" loading={loading} className="w-full" size="lg">
               {mode === 'reset' ? 'Send Reset Link' : 'Sign In'}
             </Button>
           </form>
@@ -103,7 +103,7 @@ export default function LoginPage() {
             </button>
           </div>
 
-          <p className="text-center text-xs text-gray-400 mt-2.5">
+          <p className="text-center text-xs text-gray-400 mt-3">
             New staff accounts are created by an administrator.
           </p>
         </div>
