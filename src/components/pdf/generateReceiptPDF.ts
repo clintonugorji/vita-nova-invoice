@@ -2,7 +2,7 @@ import jsPDF from 'jspdf'
 import { formatCurrencyPDF, formatDate } from '@/lib/utils'
 import { BRAND } from '@/config/branding'
 
-import { BRAND_DARK, BRAND_MID, BRAND_LIGHT, ACCENT, WHITE, drawAccentStripe } from './pdfBrand'
+import { BRAND_DARK, BRAND_MID, BRAND_LIGHT, ACCENT, WHITE, drawAccentStripe, drawLogoOnTile } from './pdfBrand'
 
 interface ReceiptData {
   receipt_number: string
@@ -66,7 +66,7 @@ export async function generateReceiptPDF(data: ReceiptData, options?: { returnBa
 
   const logoDataUrl = await loadImageAsDataUrl(BRAND.logoPath)
   if (logoDataUrl) {
-    doc.addImage(logoDataUrl, 'PNG', 12, 6, 26, 26)
+    drawLogoOnTile(doc, logoDataUrl, 12, 6, 26)
   }
 
   const textX = logoDataUrl ? 44 : 14

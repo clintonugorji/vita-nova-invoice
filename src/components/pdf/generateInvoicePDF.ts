@@ -5,7 +5,7 @@ import { BRAND } from '@/config/branding'
 import { formatCurrencyPDF, calculateInvoiceTotals } from '@/lib/utils'
 const fmt = formatCurrencyPDF
 
-import { BRAND_DARK, BRAND_MID, BRAND_LIGHT, WHITE, drawAccentStripe } from './pdfBrand'
+import { BRAND_DARK, BRAND_MID, BRAND_LIGHT, WHITE, drawAccentStripe, drawLogoOnTile } from './pdfBrand'
 
 async function loadImageAsDataUrl(src: string): Promise<string | null> {
   try {
@@ -50,7 +50,7 @@ export async function generateInvoicePDF(invoice: Invoice, options?: { returnBas
   // Load & place logo
   const logoDataUrl = await loadImageAsDataUrl(BRAND.logoPath)
   if (logoDataUrl) {
-    doc.addImage(logoDataUrl, 'PNG', 10, 6, 28, 28)
+    drawLogoOnTile(doc, logoDataUrl, 10, 6, 28)
   }
 
   // Company name & address (offset right if logo loaded)

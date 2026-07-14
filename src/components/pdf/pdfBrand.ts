@@ -19,6 +19,16 @@ const GRADIENT_STOPS: { at: number; rgb: [number, number, number] }[] = [
   { at: 1.0, rgb: [139, 92, 246] },  // #8b5cf6
 ]
 
+/** Draw a rounded white tile then the logo on top. The logo PNG has a
+ *  white background, so a deliberate white tile makes it sit cleanly on
+ *  the ink header instead of reading as a stray white square. */
+export function drawLogoOnTile(doc: jsPDF, dataUrl: string, x: number, y: number, size: number) {
+  const pad = 1.5
+  doc.setFillColor(...WHITE)
+  doc.roundedRect(x - pad, y - pad, size + pad * 2, size + pad * 2, 2.5, 2.5, 'F')
+  doc.addImage(dataUrl, 'PNG', x, y, size, size)
+}
+
 /** Draw the brand accent gradient as a horizontal stripe (jsPDF has no
  *  native gradients, so it is approximated with thin solid segments). */
 export function drawAccentStripe(doc: jsPDF, y: number, width: number, height: number, segments = 64) {

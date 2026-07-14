@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Menu, LogOut, ChevronDown, Settings } from 'lucide-react'
 import { NotificationsBell } from '@/components/layout/NotificationsBell'
+import { identifyUser, resetAnalytics } from '@/components/analytics/PostHogProvider'
 import { createClient } from '@/lib/supabase/browser'
 import { Profile } from '@/types/database'
 import { BRAND } from '@/config/branding'
@@ -18,6 +19,10 @@ export function Topbar({ profile, onMenuClick }: TopbarProps) {
   const menuRef = useRef<HTMLDivElement>(null)
   const router = useRouter()
   const supabase = createClient()
+
+  useEffect(() => {
+    identifyUser(profile.id, { role: profile.role, name: profile.full_name ?? undefined })
+  }, [profile.id, profile.role, profile.full_name])
 
   // Close on outside click/Escape. Document listener rather than a fixed
   // overlay — the header's backdrop-blur traps fixed elements inside it.
@@ -38,6 +43,7 @@ export function Topbar({ profile, onMenuClick }: TopbarProps) {
   }, [menuOpen])
 
   const handleSignOut = async () => {
+    resetAnalytics()
     await supabase.auth.signOut()
     router.push('/login')
     router.refresh()

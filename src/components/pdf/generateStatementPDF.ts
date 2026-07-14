@@ -3,7 +3,7 @@ import autoTable from 'jspdf-autotable'
 import { formatCurrencyPDF, formatDate } from '@/lib/utils'
 import { BRAND } from '@/config/branding'
 
-import { BRAND_DARK, BRAND_MID, BRAND_LIGHT, ACCENT, WHITE, GREEN, RED, drawAccentStripe } from './pdfBrand'
+import { BRAND_DARK, BRAND_MID, BRAND_LIGHT, ACCENT, WHITE, GREEN, RED, drawAccentStripe, drawLogoOnTile } from './pdfBrand'
 
 export interface StatementSale {
   property_label: string          // "Estate — Plot N"
@@ -66,7 +66,7 @@ export async function generateStatementPDF(data: StatementData): Promise<void> {
   drawAccentStripe(doc, 0, pageW, 3)
 
   const logoDataUrl = await loadImageAsDataUrl(BRAND.logoPath)
-  if (logoDataUrl) doc.addImage(logoDataUrl, 'PNG', 12, 6, 26, 26)
+  if (logoDataUrl) drawLogoOnTile(doc, logoDataUrl, 12, 6, 26)
 
   const textX = logoDataUrl ? 44 : 14
   doc.setTextColor(...WHITE)
