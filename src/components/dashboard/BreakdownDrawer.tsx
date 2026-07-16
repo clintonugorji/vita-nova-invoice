@@ -114,7 +114,7 @@ export function BreakdownDrawer({ type, onClose }: BreakdownDrawerProps) {
             <h2 className="text-lg font-bold text-gray-900">{TITLES[type]}</h2>
             {!loading && <p className="text-sm text-gray-400">{data.length} {data.length === 1 ? 'record' : 'records'}</p>}
           </div>
-          <button onClick={onClose} className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg">
+          <button onClick={onClose} aria-label="Close panel" className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg">
             <X size={18} />
           </button>
         </div>

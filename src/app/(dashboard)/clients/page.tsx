@@ -218,7 +218,7 @@ export default function ClientsPage() {
               <p key={i} className="text-xs text-gray-600 mt-0.5">{e}</p>
             ))}
           </div>
-          <button onClick={() => setImportResult(null)} className="text-gray-400 hover:text-gray-600 shrink-0"><X size={16} /></button>
+          <button onClick={() => setImportResult(null)} className="text-gray-400 hover:text-gray-600 shrink-0" aria-label="Dismiss import result"><X size={16} /></button>
         </div>
       )}
 
@@ -283,12 +283,12 @@ export default function ClientsPage() {
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-1 justify-end">
                         <Link href={`/clients/${client.id}`}>
-                          <button className="p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded"><Eye size={15} /></button>
+                          <button className="p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded" aria-label="View client"><Eye size={15} /></button>
                         </Link>
                         <button onClick={() => { setEditing(client); setShowModal(true) }}
-                          className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded"><Pencil size={15} /></button>
+                          className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded" aria-label="Edit client"><Pencil size={15} /></button>
                         <button onClick={() => handleDelete(client.id)}
-                          className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded"><Trash2 size={15} /></button>
+                          className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded" aria-label="Delete client"><Trash2 size={15} /></button>
                       </div>
                     </td>
                   </tr>

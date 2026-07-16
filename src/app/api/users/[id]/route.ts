@@ -25,6 +25,22 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const updates: Record<string, string> = {}
   if (newRole)    updates.role      = newRole
   if (full_name)  updates.full_name = String(full_name).slice(0, 100)
+  if (Object.keys(updates).length === 0) {
+    return NextResponse.json({ error: 'Nothing to update' }, { status: 400 })
+  }
+
+  // Never allow the last admin to be demoted — the app would have no
+  // one left who can manage users, periods, or reconciliation.
+  if (newRole === 'staff') {
+    const { count } = await admin
+      .from('profiles')
+      .select('id', { count: 'exact', head: true })
+      .eq('role', 'admin')
+      .neq('id', id)
+    if ((count ?? 0) === 0) {
+      return NextResponse.json({ error: 'Cannot demote the only admin' }, { status: 400 })
+    }
+  }
 
   const { error } = await admin.from('profiles').update(updates).eq('id', id)
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
