@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="assets/vendor/gsap.min.js"></script>
+    <style>
+      * { margin:0; padding:0; box-sizing:border-box; }
+      html, body {
+        width:1080px; height:1920px; overflow:hidden; background:#191945;
+        font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Liberation Sans', 'DejaVu Sans', Roboto, sans-serif;
+        letter-spacing:-0.011em; -webkit-font-smoothing:antialiased;
+      }
+      #root { position:relative; width:100%; height:100%; }
+      .scene { position:absolute; inset:0; opacity:0; }
+      .ink { background:#191945; } .surf { background:#f6f6fa; }
+      .grad { background-image:linear-gradient(135deg,#ffc53d 0%,#ff8a00 35%,#f0426b 70%,#8b5cf6 100%); }
+      .aurora { position:absolute; border-radius:9999px; filter:blur(90px); opacity:.5; pointer-events:none; }
+      .aurora.tr { width:700px; height:700px; top:-160px; right:-180px; background:linear-gradient(135deg,#ffc53d,#f0426b); }
+      .aurora.bl { width:760px; height:760px; bottom:-220px; left:-200px; background:linear-gradient(135deg,#8b5cf6,#f0426b); }
+
+      /* ── S1 hook ── */
+      .hook { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:0 80px; }
+      .h-word { color:#f6f6fa; opacity:.9; font-size:40px; font-weight:600; letter-spacing:.2em; text-transform:uppercase; margin-bottom:40px; }
+      .h-tag { color:#fff; font-size:120px; font-weight:800; letter-spacing:-0.03em; line-height:1.03; text-align:center; }
+      .h-ul { width:560px; height:10px; border-radius:6px; margin-top:46px; transform:scaleX(0); transform-origin:left center; }
+      .h-re { margin-top:52px; font-size:48px; font-weight:600; text-align:center;
+        background-image:linear-gradient(135deg,#ffc53d,#ff8a00,#f0426b,#8b5cf6); -webkit-background-clip:text; background-clip:text; color:transparent; }
+
+      /* ── phone-app shared ── */
+      .app { position:absolute; inset:0; padding:96px 64px; display:flex; flex-direction:column; }
+      .app-h1 { color:#191945; font-size:64px; font-weight:800; letter-spacing:-0.02em; }
+      .app-sub { color:#4b5563; font-size:32px; margin-top:10px; }
+      .kick { font-size:34px; font-weight:700; color:#6d28d9; margin-bottom:8px; letter-spacing:.01em; }
+
+      /* stat cards */
+      .cards { display:grid; grid-template-columns:repeat(2,1fr); gap:28px; margin-top:44px; }
+      .stat { background:#fff; border:1px solid rgba(229,231,235,.6); border-radius:28px; padding:38px 34px;
+        box-shadow:0 2px 10px rgba(16,24,40,.05); opacity:0; }
+      .stat .chip { float:right; width:74px; height:74px; border-radius:20px; display:flex; align-items:center; justify-content:center; }
+      .chip svg { width:36px; height:36px; }
+      .c-blue{background:#eff6ff;color:#2563eb;} .c-violet{background:#f5f3ff;color:#7c3aed;}
+      .c-green{background:#ecfdf5;color:#059669;} .c-red{background:#fef2f2;color:#dc2626;}
+      .stat .lbl { font-size:26px; color:#6b7280; font-weight:600; text-transform:uppercase; letter-spacing:.04em; }
+      .stat .val { font-size:64px; font-weight:800; letter-spacing:-0.02em; color:#191945; margin-top:18px; }
+
+      /* revenue chart */
+      .chart { background:#fff; border:1px solid rgba(229,231,235,.6); border-radius:28px; padding:40px 40px 34px; margin-top:28px;
+        box-shadow:0 2px 10px rgba(16,24,40,.05); opacity:0; }
+      .chart .ct { font-size:34px; font-weight:700; color:#191945; }
+      .bars { display:flex; align-items:flex-end; gap:26px; height:230px; margin-top:34px; }
+      .bar-col { flex:1; display:flex; flex-direction:column; align-items:center; height:100%; justify-content:flex-end; }
+      .bar { width:100%; border-radius:12px 12px 5px 5px; transform:scaleY(0); transform-origin:bottom center;
+        background:linear-gradient(180deg,#8b5cf6,#191945); }
+      .bl2 { font-size:24px; color:#6b7280; margin-top:14px; font-weight:600; }
+
+      /* alert + list rows */
+      .alert { display:flex; gap:18px; align-items:center; background:#fef2f2; border:1px solid #fecaca; border-radius:22px; padding:26px 32px; margin-top:30px; opacity:0; }
+      .alert .dot { width:16px; height:16px; border-radius:50%; background:#dc2626; flex:none; }
+      .alert b { color:#991b1b; font-size:30px; font-weight:800; } .alert span { color:#b91c1c; font-size:26px; }
+      .listcard { background:#fff; border:1px solid rgba(229,231,235,.6); border-radius:28px; margin-top:28px; overflow:hidden; box-shadow:0 2px 10px rgba(16,24,40,.05); }
+      .listcard .lh { display:flex; align-items:center; gap:16px; padding:30px 36px; border-bottom:1px solid #f1f1f6; font-size:30px; font-weight:800; color:#191945; }
+      .listcard .lh .pill { margin-left:auto; font-size:24px; font-weight:700; background:#fff7ed; color:#b45309; padding:6px 16px; border-radius:999px; }
+      .row { display:flex; align-items:center; justify-content:space-between; padding:28px 36px; border-bottom:1px solid #f6f6fa; opacity:0; }
+      .row:last-child { border-bottom:none; }
+      .row .rn { font-size:32px; font-weight:700; color:#191945; }
+      .row .rs { font-size:24px; color:#6b7280; margin-top:6px; }
+      .row .ra { font-size:32px; font-weight:800; color:#191945; }
+      .row .ra.g { color:#059669; }
+      .avatar { width:70px; height:70px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:30px; font-weight:800; flex:none; margin-right:24px; }
+      .a1{background:#dbeafe;color:#1e40af;} .a2{background:#ede9fe;color:#5b21b6;} .a3{background:#dcfce7;color:#166534;} .a4{background:#fee2e2;color:#991b1b;}
+      .badge { font-size:24px; font-weight:800; padding:8px 20px; border-radius:999px; }
+      .b-avail{background:#ecfdf5;color:#047857;} .b-sold{background:#f3f4f6;color:#374151;} .b-res{background:#fffbeb;color:#b45309;}
+      .rowflex { display:flex; align-items:center; }
+
+      /* ── S4 vertical pipeline ── */
+      .vpipe { display:flex; flex-direction:column; gap:0; margin-top:30px; }
+      .vnode { display:flex; align-items:center; gap:32px; }
+      .vnode .dot { width:104px; height:104px; border-radius:30px; background:#fff; border:2px solid #e5e7eb;
+        display:flex; align-items:center; justify-content:center; color:#9aa1ad; flex:none; }
+      .vnode .dot svg { width:48px; height:48px; }
+      .vnode .nl { font-size:44px; font-weight:800; color:#9aa1ad; letter-spacing:-0.01em; }
+      .vconn { width:4px; height:44px; background:#e5e7eb; margin-left:52px; border-radius:2px; overflow:hidden; position:relative; }
+      .vconn i { position:absolute; inset:0; transform:scaleY(0); transform-origin:top; background:linear-gradient(180deg,#ff8a00,#f0426b); }
+
+      /* ── S5 invoice ── */
+      .inv { background:#fff; border:1px solid rgba(229,231,235,.7); border-radius:32px; padding:52px 52px; box-shadow:0 20px 60px rgba(16,24,40,.12); opacity:0; }
+      .inv-top { display:flex; justify-content:space-between; align-items:flex-start; padding-bottom:34px; border-bottom:2px solid #f1f1f6; }
+      .inv-no { font-size:40px; font-weight:800; color:#191945; }
+      .inv-cli { font-size:28px; color:#6b7280; margin-top:8px; }
+      .inv-logo { width:84px; height:84px; border-radius:22px; background:#191945; color:#fff; display:flex; align-items:center; justify-content:center; font-size:44px; font-weight:800; }
+      .li { display:flex; justify-content:space-between; padding:26px 0; border-bottom:1px solid #f6f6fa; font-size:30px; opacity:0; }
+      .li .d { color:#374151; font-weight:600; } .li .m { color:#191945; font-weight:800; }
+      .li.sub { color:#6b7280; } .li.sub .d,.li.sub .m { color:#6b7280; font-weight:700; }
+      .li.tot { border-bottom:none; padding-top:34px; } .li.tot .d { font-size:36px; font-weight:800; color:#191945; } .li.tot .m { font-size:44px; }
+      .inv-foot { display:flex; align-items:center; justify-content:space-between; margin-top:40px; }
+      .dlbtn { background:#191945; color:#fff; font-size:30px; font-weight:700; padding:24px 40px; border-radius:18px; display:flex; align-items:center; gap:16px; }
+      .dlbtn svg { width:32px; height:32px; }
+      .stamp { font-size:52px; font-weight:800; color:#059669; border:5px solid #059669; border-radius:20px; padding:10px 34px; transform:rotate(-9deg); opacity:0; letter-spacing:.04em; }
+
+      /* ── S6 feature grid ── */
+      .fgrid { display:grid; grid-template-columns:repeat(3,1fr); gap:26px; margin-top:44px; }
+      .feat { background:#fff; border:1px solid rgba(229,231,235,.6); border-radius:26px; padding:38px 22px; text-align:center; box-shadow:0 2px 8px rgba(16,24,40,.05); opacity:0; }
+      .feat .fi { width:76px; height:76px; margin:0 auto 20px; border-radius:20px; display:flex; align-items:center; justify-content:center; }
+      .feat .fi svg { width:38px; height:38px; }
+      .feat .ft { font-size:30px; font-weight:700; color:#191945; letter-spacing:-0.01em; }
+
+      /* ── S7 outro ── */
+      .outro { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:0 80px; }
+      .o-logo { width:170px; height:170px; border-radius:44px; display:flex; align-items:center; justify-content:center; color:#191945; font-weight:800; font-size:92px; box-shadow:0 24px 70px rgba(240,66,107,.4); }
+      .o-word { color:#fff; font-size:104px; font-weight:800; letter-spacing:-0.03em; margin-top:44px; }
+      .o-pay { color:#fff; opacity:0; font-size:60px; font-weight:700; letter-spacing:-0.02em; margin-top:48px; text-align:center; }
+      .o-tag { margin-top:26px; font-size:44px; font-weight:600; opacity:0;
+        background-image:linear-gradient(135deg,#ffc53d,#ff8a00,#f0426b,#8b5cf6); -webkit-background-clip:text; background-clip:text; color:transparent; }
+      .o-dom { margin-top:56px; font-size:34px; color:rgba(246,246,250,.6); font-weight:500; letter-spacing:.05em; opacity:0; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="55.5" data-width="1080" data-height="1920">
+
+      <!-- S1 HOOK -->
+      <section class="scene clip ink" id="s1" style="z-index:1" data-start="0" data-duration="55.5">
+        <div class="aurora tr" id="s1a1"></div><div class="aurora bl" id="s1a2"></div>
+        <div class="hook">
+          <div class="h-word" id="s1w">Reycord</div>
+          <div class="h-tag" id="s1t">Track Clients.<br/>Record Payments.</div>
+          <div class="h-ul grad" id="s1u"></div>
+          <div class="h-re" id="s1r">Every client.<br/>Every plot. Every naira.</div>
+        </div>
+      </section>
+
+      <!-- S2 DASHBOARD -->
+      <section class="scene clip surf" id="s2" style="z-index:2" data-start="0" data-duration="55.5">
+        <div class="app">
+          <div id="s2h"><div class="app-h1">Dashboard</div><div class="app-sub">Welcome back — here's your overview</div></div>
+          <div class="cards">
+            <div class="stat" id="st1"><div class="chip c-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><path d="M16 6.2a3 3 0 0 1 0 5.6M17.5 19c0-2.2-1-3.9-2.6-4.6"/></svg></div><div class="lbl">Total Clients</div><div class="val" id="v1">0</div></div>
+            <div class="stat" id="st2"><div class="chip c-violet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v16"/><path d="M15 9h3a1 1 0 0 1 1 1v11"/><path d="M3 21h18"/><path d="M8 8h2M8 12h2M8 16h2"/></svg></div><div class="lbl">Properties Sold</div><div class="val" id="v2">0</div></div>
+            <div class="stat" id="st3"><div class="chip c-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 5v14M17 5v14M5 9h14M5 14h14M6 5h9a3.5 3.5 0 0 1 0 7H7"/></svg></div><div class="lbl">Total Revenue</div><div class="val" id="v3">₦0</div></div>
+            <div class="stat" id="st4"><div class="chip c-red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 7-7"/><path d="M14 8h6v6"/></svg></div><div class="lbl">Outstanding</div><div class="val" id="v4">₦0</div></div>
+          </div>
+          <div class="chart" id="s2c">
+            <div class="ct">Revenue — last 6 months</div>
+            <div class="bars">
+              <div class="bar-col"><div class="bar" style="height:42%"></div><div class="bl2">Apr</div></div>
+              <div class="bar-col"><div class="bar" style="height:56%"></div><div class="bl2">May</div></div>
+              <div class="bar-col"><div class="bar" style="height:50%"></div><div class="bl2">Jun</div></div>
+              <div class="bar-col"><div class="bar" style="height:71%"></div><div class="bl2">Jul</div></div>
+              <div class="bar-col"><div class="bar" style="height:85%"></div><div class="bl2">Aug</div></div>
+              <div class="bar-col"><div class="bar" style="height:98%"></div><div class="bl2">Sep</div></div>
+            </div>
+          </div>
+          <div class="alert" id="s2al"><div class="dot"></div><div><b>2 overdue invoices</b> &nbsp;<span>— review and follow up</span></div></div>
+        </div>
+      </section>
+
+      <!-- S3 CLIENTS + PROPERTIES -->
+      <section class="scene clip surf" id="s3" style="z-index:3" data-start="0" data-duration="55.5">
+        <div class="app">
+          <div id="s3k"><div class="kick">Every client. Every plot.</div><div class="app-h1">Organized</div></div>
+          <div class="listcard" id="s3cli" style="margin-top:40px">
+            <div class="lh">Clients</div>
+            <div class="row" id="cr1"><div class="rowflex"><div class="avatar a1">AO</div><div><div class="rn">A. Okonkwo</div><div class="rs">+234 803 •• · 3 plots</div></div></div></div>
+            <div class="row" id="cr2"><div class="rowflex"><div class="avatar a2">FA</div><div><div class="rn">F. Adeyemi</div><div class="rs">+234 811 •• · 1 plot</div></div></div></div>
+            <div class="row" id="cr3"><div class="rowflex"><div class="avatar a3">CN</div><div><div class="rn">C. Nwosu</div><div class="rs">+234 706 •• · 2 plots</div></div></div></div>
+            <div class="row" id="cr4"><div class="rowflex"><div class="avatar a4">BD</div><div><div class="rn">B. Danladi</div><div class="rs">+234 909 •• · 1 plot</div></div></div></div>
+          </div>
+          <div class="listcard" id="s3prop">
+            <div class="lh">Properties</div>
+            <div class="row" id="pr1"><div><div class="rn">Plot 12 · Adeyemi Gardens</div><div class="rs">₦24,000,000</div></div><div class="badge b-avail">Available</div></div>
+            <div class="row" id="pr2"><div><div class="rn">Plot 24 · Adeyemi Gardens</div><div class="rs">₦24,000,000</div></div><div class="badge b-sold">Sold</div></div>
+            <div class="row" id="pr3"><div><div class="rn">Plot 31 · Palm Ridge Estate</div><div class="rs">₦18,500,000</div></div><div class="badge b-res">Reserved</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- S4 WORKFLOW -->
+      <section class="scene clip surf" id="s4" style="z-index:4" data-start="0" data-duration="55.5">
+        <div class="app">
+          <div id="s4k"><div class="kick">From first sale to final receipt</div><div class="app-h1">One clean flow</div></div>
+          <div class="vpipe">
+            <div class="vnode" id="q1"><div class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.5 3-6 7-6s7 2.5 7 6"/></svg></div><div class="nl">Client</div></div>
+            <div class="vconn"><i id="e1"></i></div>
+            <div class="vnode" id="q2"><div class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v16"/><path d="M15 9h3a1 1 0 0 1 1 1v11"/></svg></div><div class="nl">Property</div></div>
+            <div class="vconn"><i id="e2"></i></div>
+            <div class="vnode" id="q3"><div class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 7-7"/><path d="M14 8h6v6"/></svg></div><div class="nl">Sale</div></div>
+            <div class="vconn"><i id="e3"></i></div>
+            <div class="vnode" id="q4"><div class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/></svg></div><div class="nl">Payment</div></div>
+            <div class="vconn"><i id="e4"></i></div>
+            <div class="vnode" id="q5"><div class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l3 3v15l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6"/></svg></div><div class="nl">Invoice</div></div>
+            <div class="vconn"><i id="e5"></i></div>
+            <div class="vnode" id="q6"><div class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18l-2.3-1.6L14.3 21 12 19.4 9.7 21 7.3 19.4 5 21z"/><path d="M9 9h6M9 13h4"/></svg></div><div class="nl">Receipt</div></div>
+          </div>
+          <div class="listcard" id="s4pay" style="opacity:0">
+            <div class="lh">Payment recorded <span class="pill" style="background:#ecfdf5;color:#047857">RCP-2026-0184</span></div>
+            <div style="padding:34px 36px">
+              <div style="height:26px;border-radius:14px;background:#f1f1f6;overflow:hidden"><div id="s4fill" style="height:100%;width:0%;border-radius:14px;background:linear-gradient(90deg,#059669,#10b981)"></div></div>
+              <div style="font-size:30px;color:#374151;font-weight:600;margin-top:22px"><b style="color:#191945;font-weight:800">₦18,750,000</b> of ₦24,000,000 collected</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- S5 INVOICE -->
+      <section class="scene clip surf" id="s5" style="z-index:5" data-start="0" data-duration="55.5">
+        <div class="app" style="justify-content:center">
+          <div class="inv" id="s5inv">
+            <div class="inv-top">
+              <div><div class="inv-no">INV-2026-0231</div><div class="inv-cli">A. Okonkwo · Adeyemi Gardens</div></div>
+              <div class="inv-logo">R</div>
+            </div>
+            <div class="li" id="li1"><span class="d">Plot 24 — Adeyemi Gardens Estate</span><span class="m">₦24,000,000</span></div>
+            <div class="li sub" id="li2"><span class="d">Subtotal</span><span class="m">₦24,000,000</span></div>
+            <div class="li sub" id="li3"><span class="d">VAT (7.5%)</span><span class="m">₦1,800,000</span></div>
+            <div class="li tot" id="li4"><span class="d">Total</span><span class="m" id="invtot">₦0</span></div>
+            <div class="inv-foot">
+              <div class="dlbtn" id="s5dl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-5-5m5 5l5-5"/><path d="M4 19h16"/></svg>Download PDF</div>
+              <div class="stamp" id="s5stamp">PAID</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- S6 FEATURE GRID -->
+      <section class="scene clip surf" id="s6" style="z-index:6" data-start="0" data-duration="55.5">
+        <div class="app">
+          <div id="s6k"><div class="kick">Everything the desk needs</div><div class="app-h1">One platform</div></div>
+          <div class="fgrid" id="s6g">
+            <div class="feat"><div class="fi c-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg></div><div class="ft">Dashboard</div></div>
+            <div class="feat"><div class="fi c-violet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/></svg></div><div class="ft">Clients</div></div>
+            <div class="feat"><div class="fi c-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v16"/><path d="M15 9h3a1 1 0 0 1 1 1v11"/></svg></div><div class="ft">Properties</div></div>
+            <div class="feat"><div class="fi c-red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 7-7"/><path d="M14 8h6v6"/></svg></div><div class="ft">Sales</div></div>
+            <div class="feat"><div class="fi c-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l3 3v15H6z"/><path d="M9 9h6M9 13h6"/></svg></div><div class="ft">Invoices</div></div>
+            <div class="feat"><div class="fi c-violet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/></svg></div><div class="ft">Payments</div></div>
+            <div class="feat"><div class="fi c-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18l-2.3-1.6L14.3 21 12 19.4 9.7 21 7.3 19.4 5 21z"/></svg></div><div class="ft">Receipts</div></div>
+            <div class="feat"><div class="fi c-red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg></div><div class="ft">Receivables</div></div>
+            <div class="feat"><div class="fi c-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 8h14M5 16h14"/></svg></div><div class="ft">Reconciliation</div></div>
+            <div class="feat"><div class="fi c-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v12H7l-3 3z"/></svg></div><div class="ft">WhatsApp</div></div>
+            <div class="feat"><div class="fi c-violet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 8l9 6 9-6"/></svg></div><div class="ft">Email</div></div>
+            <div class="feat"><div class="fi c-red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/></svg></div><div class="ft">Role access</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- S7 OUTRO -->
+      <section class="scene clip ink" id="s7" style="z-index:7" data-start="0" data-duration="55.5">
+        <div class="aurora tr" id="s7a1"></div><div class="aurora bl" id="s7a2"></div>
+        <div class="outro">
+          <div class="o-logo grad" id="ol">R</div>
+          <div class="o-word" id="ow">Reycord</div>
+          <div class="o-pay" id="op">Your whole sales desk.<br/>One ledger.</div>
+          <div class="o-tag" id="ot">Track Clients. Record Payments.</div>
+          <div class="o-dom" id="od">reycord.com</div>
+        </div>
+      </section>
+
+      <!-- AUDIO -->
+      <audio id="music"      data-start="0"    data-duration="55.5" data-track-index="10" data-volume="0.26" src="assets/music/happy-beats-business-moves-vol-12-by-ende-dot-app.mp3"></audio>
+      <audio id="a-tag"      data-start="1.40"  data-duration="1.0" data-track-index="11" data-volume="0.5"  src="assets/sfx/interface/drop_002.ogg"></audio>
+      <audio id="a-card1"    data-start="6.50"  data-duration="0.9" data-track-index="12" data-volume="0.48" src="assets/sfx/interface/drop_001.ogg"></audio>
+      <audio id="a-card4"    data-start="8.15"  data-duration="0.9" data-track-index="13" data-volume="0.48" src="assets/sfx/interface/drop_001.ogg"></audio>
+      <audio id="a-chart"    data-start="8.74"  data-duration="1.4" data-track-index="14" data-volume="0.4"  src="assets/sfx/interface/bong_001.ogg"></audio>
+      <audio id="a-alert"    data-start="10.93" data-duration="1.0" data-track-index="15" data-volume="0.5"  src="assets/sfx/impact/impactSoft_medium_000.ogg"></audio>
+      <audio id="a-cli1"     data-start="16.30" data-duration="0.8" data-track-index="16" data-volume="0.45" src="assets/sfx/casino/card-place-1.ogg"></audio>
+      <audio id="a-cli4"     data-start="17.95" data-duration="0.8" data-track-index="17" data-volume="0.45" src="assets/sfx/casino/card-place-1.ogg"></audio>
+      <audio id="a-prop1"    data-start="20.20" data-duration="0.8" data-track-index="18" data-volume="0.45" src="assets/sfx/casino/card-place-2.ogg"></audio>
+      <audio id="a-prop3"    data-start="21.85" data-duration="0.8" data-track-index="19" data-volume="0.45" src="assets/sfx/casino/card-place-2.ogg"></audio>
+      <audio id="a-node1"    data-start="26.20" data-duration="0.8" data-track-index="20" data-volume="0.42" src="assets/sfx/interface/select_008.ogg"></audio>
+      <audio id="a-node3"    data-start="27.30" data-duration="0.8" data-track-index="21" data-volume="0.45" src="assets/sfx/interface/select_008.ogg"></audio>
+      <audio id="a-node6"    data-start="28.92" data-duration="0.8" data-track-index="22" data-volume="0.45" src="assets/sfx/interface/select_008.ogg"></audio>
+      <audio id="a-fill"     data-start="30.00" data-duration="1.4" data-track-index="23" data-volume="0.5"  src="assets/sfx/casino/chips-stack-1.ogg"></audio>
+      <audio id="a-receipt"  data-start="32.19" data-duration="1.1" data-track-index="24" data-volume="0.52" src="assets/sfx/impact/impactSoft_medium_000.ogg"></audio>
+      <audio id="a-inv1"     data-start="35.47" data-duration="0.8" data-track-index="25" data-volume="0.45" src="assets/sfx/interface/drop_001.ogg"></audio>
+      <audio id="a-paid"     data-start="38.20" data-duration="1.6" data-track-index="26" data-volume="0.6"  src="assets/sfx/impact/impactBell_heavy_003.ogg"></audio>
+      <audio id="a-dl"       data-start="39.29" data-duration="0.6" data-track-index="27" data-volume="0.5"  src="assets/sfx/interface/click_001.ogg"></audio>
+      <audio id="a-feat1"    data-start="43.65" data-duration="0.8" data-track-index="28" data-volume="0.42" src="assets/sfx/interface/drop_003.ogg"></audio>
+      <audio id="a-feat2"    data-start="46.37" data-duration="0.8" data-track-index="29" data-volume="0.42" src="assets/sfx/interface/drop_003.ogg"></audio>
+      <audio id="a-logo"     data-start="51.29" data-duration="1.8" data-track-index="30" data-volume="0.6"  src="assets/sfx/impact/impactBell_heavy_000.ogg"></audio>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      const show=(s,t,d=0.5)=>tl.fromTo(s,{opacity:0},{opacity:1,duration:d,ease:'power2.out'},t);
+      const hide=(s,t,d=0.4)=>tl.to(s,{opacity:0,duration:d,ease:'power2.in'},t);
+      const pop=(s,t)=>tl.fromTo(s,{opacity:0,y:26,scale:0.97},{opacity:1,y:0,scale:1,duration:0.45,ease:'back.out(1.5)'},t);
+      const rowin=(s,t)=>tl.fromTo(s,{opacity:0,x:26},{opacity:1,x:0,duration:0.4,ease:'power2.out'},t);
+      function countUp(s,to,t,dur,fmt){const o={v:0},el=document.querySelector(s);tl.to(o,{v:to,duration:dur,ease:'power1.out',onUpdate:()=>{el.textContent=fmt(o.v);}},t);}
+      const act=(id,t)=>tl.to('#'+id+' .dot',{backgroundColor:'#191945',borderColor:'#191945',color:'#fff',duration:0.32},t).to('#'+id+' .nl',{color:'#191945',duration:0.32},t);
+
+      gsap.to('#s1a1,#s1a2,#s7a1,#s7a2',{scale:1.12,opacity:0.62,duration:4,ease:'sine.inOut',yoyo:true,repeat:14});
+
+      // S1 hook (0 → 5.9)
+      show('#s1',0.0,0.5);
+      tl.fromTo('#s1w',{opacity:0,y:18},{opacity:.9,y:0,duration:0.5,ease:'power2.out'},0.35);
+      tl.fromTo('#s1t',{opacity:0,y:30},{opacity:1,y:0,duration:0.6,ease:'power3.out'},0.75);
+      tl.to('#s1u',{scaleX:1,duration:0.7,ease:'power2.out'},1.05);
+      tl.fromTo('#s1r',{opacity:0,y:16},{opacity:1,y:0,duration:0.6,ease:'power2.out'},3.0);
+      hide('#s1',5.55,0.45);
+
+      // S2 dashboard (5.9 → 15.4)
+      show('#s2',5.9,0.5);
+      tl.fromTo('#s2h',{opacity:0,y:16},{opacity:1,y:0,duration:0.5},5.95);
+      pop('#st1',6.50); pop('#st2',7.05); pop('#st3',7.60); pop('#st4',8.15); // beat-grid
+      countUp('#v1',128,6.55,0.8,v=>Math.round(v));
+      countUp('#v2',74,7.10,0.8,v=>Math.round(v));
+      countUp('#v3',482.5,7.65,0.9,v=>'₦'+v.toFixed(1)+'M');
+      countUp('#v4',96.2,8.20,0.9,v=>'₦'+v.toFixed(1)+'M');
+      tl.fromTo('#s2c',{opacity:0,y:24},{opacity:1,y:0,duration:0.5},8.30);
+      tl.fromTo('#s2c .bar',{scaleY:0},{scaleY:1,duration:0.7,ease:'power3.out',stagger:0.08},8.74); // beat-locked: 8.74
+      tl.fromTo('#s2al',{opacity:0,y:18},{opacity:1,y:0,duration:0.45},10.93); // beat-locked: 10.93
+      hide('#s2',15.05,0.45);
+
+      // S3 clients + properties (15.4 → 25.4)
+      show('#s3',15.4,0.5);
+      tl.fromTo('#s3k',{opacity:0,y:16},{opacity:1,y:0,duration:0.5},15.5);
+      tl.fromTo('#s3cli',{opacity:0,y:22},{opacity:1,y:0,duration:0.45},16.0);
+      rowin('#cr1',16.30); rowin('#cr2',16.85); rowin('#cr3',17.40); rowin('#cr4',17.95); // beat-grid
+      tl.fromTo('#s3prop',{opacity:0,y:22},{opacity:1,y:0,duration:0.45},19.66); // beat-locked: 19.66
+      rowin('#pr1',20.20); rowin('#pr2',20.75); rowin('#pr3',21.84); // beat-grid, pr3 near strong 22.37
+      hide('#s3',25.0,0.45);
+
+      // S4 workflow (25.4 → 34.6)
+      show('#s4',25.4,0.5);
+      tl.fromTo('#s4k',{opacity:0,y:16},{opacity:1,y:0,duration:0.5},25.5);
+      act('q1',26.20);
+      tl.to('#e1',{scaleY:1,duration:0.28},26.50); act('q2',26.74);
+      tl.to('#e2',{scaleY:1,duration:0.28},27.05); act('q3',27.30); // strong cue 27.3
+      tl.to('#e3',{scaleY:1,duration:0.28},27.60); act('q4',27.83);
+      tl.to('#e4',{scaleY:1,duration:0.28},28.15); act('q5',28.37);
+      tl.to('#e5',{scaleY:1,duration:0.28},28.65); act('q6',28.92);
+      tl.fromTo('#s4pay',{opacity:0,y:26},{opacity:1,y:0,duration:0.5},29.5);
+      tl.to('#s4fill',{width:'78%',duration:1.4,ease:'power2.out'},30.0);
+      tl.fromTo('#s4pay .pill',{opacity:0,scale:0.6},{opacity:1,scale:1,duration:0.45,ease:'back.out(2)'},32.19); // near strong 32.74
+      hide('#s4',34.2,0.45);
+
+      // S5 invoice (34.6 → 42.8)
+      show('#s5',34.6,0.5);
+      tl.fromTo('#s5inv',{opacity:0,y:30,scale:0.98},{opacity:1,y:0,scale:1,duration:0.55,ease:'power2.out'},34.7);
+      tl.fromTo('#li1',{opacity:0,x:20},{opacity:1,x:0,duration:0.4},35.47); // beat-grid
+      tl.fromTo('#li2',{opacity:0,x:20},{opacity:1,x:0,duration:0.4},36.01);
+      tl.fromTo('#li3',{opacity:0,x:20},{opacity:1,x:0,duration:0.4},36.55);
+      tl.fromTo('#li4',{opacity:0,x:20},{opacity:1,x:0,duration:0.4},37.11); // strong cue 37.11
+      countUp('#invtot',25.8,37.20,0.9,v=>'₦'+(v).toFixed(1)+'M');
+      tl.fromTo('#s5stamp',{opacity:0,scale:1.6,rotation:-9},{opacity:1,scale:1,rotation:-9,duration:0.5,ease:'back.out(1.8)'},38.20); // beat-locked: 38.2
+      tl.fromTo('#s5dl',{scale:1},{scale:0.94,duration:0.12,yoyo:true,repeat:1,ease:'power1.inOut'},39.29);
+      hide('#s5',42.4,0.45);
+
+      // S6 feature grid (42.8 → 50.9)
+      show('#s6',42.8,0.5);
+      tl.fromTo('#s6k',{opacity:0,y:16},{opacity:1,y:0,duration:0.5},42.9);
+      tl.fromTo('#s6g .feat',{opacity:0,y:24,scale:0.94},{opacity:1,y:0,scale:1,duration:0.4,ease:'back.out(1.4)',stagger:0.28},43.65); // beat-grid staggered on strong-cue run
+      hide('#s6',50.5,0.45);
+
+      // S7 outro (50.9 → 55.5)
+      show('#s7',50.9,0.5);
+      tl.fromTo('#ol',{opacity:0,scale:0.7},{opacity:1,scale:1,duration:0.5,ease:'back.out(1.7)'},51.29); // beat-locked: 51.29
+      tl.fromTo('#ow',{opacity:0,y:18},{opacity:1,y:0,duration:0.5},51.7);
+      tl.fromTo('#op',{opacity:0,y:14},{opacity:1,y:0,duration:0.55},52.3);
+      tl.to('#ot',{opacity:1,duration:0.5},52.95);
+      tl.to('#od',{opacity:1,duration:0.5},53.55);
+
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>
