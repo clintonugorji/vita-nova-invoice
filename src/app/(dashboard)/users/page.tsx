@@ -158,7 +158,7 @@ export default function UsersPage() {
       {/* Role legend */}
       <div className="bg-gray-50 rounded-xl border border-gray-200 p-4 grid sm:grid-cols-2 gap-3 text-sm">
         <div className="flex gap-3">
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gray-900 text-white text-xs font-medium shrink-0"><Shield size={11} /> Admin</span>
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-ink text-white text-xs font-medium shrink-0"><Shield size={11} /> Admin</span>
           <p className="text-gray-500 text-xs">Full access: manage users, view all data, create invoices and receipts.</p>
         </div>
         <div className="flex gap-3">
@@ -194,7 +194,7 @@ export default function UsersPage() {
                   onClick={() => setForm(f => ({ ...f, role: r }))}
                   className={`relative p-3 rounded-xl border-2 text-left transition-all ${
                     form.role === r
-                      ? 'border-gray-900 bg-gray-900 text-white'
+                      ? 'border-ink bg-ink text-white'
                       : 'border-gray-200 bg-white text-gray-700 hover:border-gray-400'
                   }`}>
                   {form.role === r && (
@@ -236,7 +236,7 @@ function UserRow({ u, isSelf, onEdit, onDelete, onToggleRole }: {
     <div className="flex items-center px-5 py-4 hover:bg-gray-50 transition-colors gap-4">
       {/* Avatar */}
       <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm shrink-0 ${
-        u.role === 'admin' ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-700'
+        u.role === 'admin' ? 'bg-ink text-white' : 'bg-gray-100 text-gray-700'
       }`}>
         {initials}
       </div>
@@ -254,7 +254,7 @@ function UserRow({ u, isSelf, onEdit, onDelete, onToggleRole }: {
       {!isSelf && (
         <button onClick={() => onToggleRole(u)} title={`Switch to ${u.role === 'admin' ? 'staff' : 'admin'}`}
           className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold transition-all hover:opacity-80 ${
-            u.role === 'admin' ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+            u.role === 'admin' ? 'bg-ink text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
           }`}>
           {u.role === 'admin' ? <Shield size={11} /> : <User size={11} />}
           {u.role}
@@ -262,7 +262,7 @@ function UserRow({ u, isSelf, onEdit, onDelete, onToggleRole }: {
       )}
       {isSelf && (
         <span className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${
-          u.role === 'admin' ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-700'
+          u.role === 'admin' ? 'bg-ink text-white' : 'bg-gray-100 text-gray-700'
         }`}>
           {u.role === 'admin' ? <Shield size={11} /> : <User size={11} />}
           {u.role}

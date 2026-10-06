@@ -18,6 +18,15 @@ export async function POST(req: NextRequest) {
   if (!email || !full_name || !password) {
     return NextResponse.json({ error: 'Email, name, and password are required' }, { status: 400 })
   }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return NextResponse.json({ error: 'Enter a valid email address' }, { status: 400 })
+  }
+  if (typeof password !== 'string' || password.length < 8) {
+    return NextResponse.json({ error: 'Password must be at least 8 characters' }, { status: 400 })
+  }
+  if (role != null && !['admin', 'staff'].includes(role)) {
+    return NextResponse.json({ error: 'Role must be admin or staff' }, { status: 400 })
+  }
 
   const admin = await createAdminClient()
   const { data: newUser, error: createError } = await admin.auth.admin.createUser({
@@ -37,6 +46,8 @@ export async function POST(req: NextRequest) {
   })
 
   if (profileError) {
+    // Don't leave a login without a profile — the app can't use it
+    await admin.auth.admin.deleteUser(newUser.user.id)
     return NextResponse.json({ error: profileError.message }, { status: 500 })
   }
 

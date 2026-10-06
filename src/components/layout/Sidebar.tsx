@@ -7,6 +7,7 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { UserRole } from '@/types/database'
+import { BRAND } from '@/config/branding'
 
 interface NavItem {
   href: string
@@ -44,13 +45,11 @@ export function Sidebar({ role, open, onClose }: SidebarProps) {
   const SidebarContent = () => (
     <div className="flex flex-col h-full">
       {/* Logo */}
-      <div className="flex items-center gap-3 px-5 py-5 border-b border-gray-100">
-        <div className="w-9 h-9 rounded-xl overflow-hidden shrink-0">
-          <img src="/logo.png" alt="Reycord" className="w-full h-full object-contain" />
-        </div>
+      <div className="flex items-center gap-3 px-5 py-5 border-b border-gray-200/60">
+        <img src={BRAND.logoPath} alt={BRAND.name} className="w-9 h-9 rounded-xl object-contain shrink-0" />
         <div>
-          <p className="text-sm font-bold text-ink leading-tight tracking-tight">Reycord</p>
-          <p className="text-xs text-gray-400 leading-tight mt-0.5">Invoice System</p>
+          <p className="text-sm font-bold tracking-tight text-ink leading-tight">{BRAND.name}</p>
+          <p className="text-xs text-gray-400 leading-tight mt-0.5">{BRAND.tagline}</p>
         </div>
       </div>
 
@@ -67,7 +66,7 @@ export function Sidebar({ role, open, onClose }: SidebarProps) {
                 'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all',
                 isActive
                   ? 'bg-ink text-white shadow-sm'
-                  : 'text-gray-500 hover:bg-gray-100 hover:text-ink'
+                  : 'text-gray-500 hover:bg-gray-100 hover:text-gray-900'
               )}
             >
               <item.icon size={16} />
@@ -78,8 +77,8 @@ export function Sidebar({ role, open, onClose }: SidebarProps) {
       </nav>
 
       {/* Footer */}
-      <div className="px-5 py-4 border-t border-gray-100">
-        <p className="text-xs text-gray-400">© 2025 Reycord</p>
+      <div className="px-5 py-4 border-t border-gray-200/60">
+        <p className="text-xs text-gray-400">{BRAND.copyright}</p>
       </div>
     </div>
   )
@@ -92,10 +91,10 @@ export function Sidebar({ role, open, onClose }: SidebarProps) {
 
       {open && (
         <div className="lg:hidden fixed inset-0 z-40 flex">
-          <div className="fixed inset-0 bg-black/30" onClick={onClose} />
+          <div className="fixed inset-0 bg-gray-950/30 backdrop-blur-sm" onClick={onClose} />
           <aside className="relative z-50 flex flex-col w-60 bg-white h-full shadow-xl">
-            <button onClick={onClose} className="absolute top-4 right-4 text-gray-400 hover:text-gray-600">
-              <X size={20} />
+            <button onClick={onClose} className="absolute top-4 right-4 p-1.5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100">
+              <X size={18} />
             </button>
             <SidebarContent />
           </aside>

@@ -1,6 +1,6 @@
-# REYCORD — Invoice & Payment Management System
+# Reycord — Track Clients. Record Payments.
 
-A production-ready Real Estate Invoice and Payment Management System built with Next.js 15, Supabase, and TypeScript.
+A production-ready client management, invoicing and payment platform built with Next.js, Supabase, and TypeScript. All user-facing branding is centralized in `src/config/branding.ts`.
 
 ## Features
 
@@ -58,16 +58,15 @@ NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
 SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
 
-# Company branding
-NEXT_PUBLIC_COMPANY_NAME=REYCORD
+# Company contact details (brand name/tagline come from src/config/branding.ts)
 NEXT_PUBLIC_COMPANY_ADDRESS=Lagos, Nigeria
 NEXT_PUBLIC_COMPANY_PHONE=+234 000 000 0000
-NEXT_PUBLIC_COMPANY_EMAIL=info@vitanovagroup.com
+NEXT_PUBLIC_COMPANY_EMAIL=info@example.com
 NEXT_PUBLIC_APP_URL=https://your-app.vercel.app
 
-# Optional — enables email sending
-RESEND_API_KEY=re_...
-RESEND_FROM_EMAIL=invoices@vitanovagroup.com
+# Optional — enables email sending (Brevo HTTP API preferred, SMTP fallback)
+BREVO_API_KEY=xkeysib-...
+EMAIL_FROM_ADDRESS=invoices@example.com
 ```
 
 ### 4. Create Storage bucket

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/server'
+import { BRAND } from '@/config/branding'
 
 // Process pending installment reminders.
 // Called by Vercel Cron (GET + "Authorization: Bearer <CRON_SECRET>" header),
@@ -47,7 +48,7 @@ export async function GET(req: NextRequest) {
     // Only attempt to send if WhatsApp is configured
     if (r.channel === 'whatsapp' && process.env.WHATSAPP_ACCESS_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID) {
       try {
-        const message = `Dear ${client.client_name},\n\nThis is a friendly reminder that ${instLabel} of NGN ${balance.toLocaleString('en-NG')} for ${propLabel} is due on ${schedule.due_date}.\n\nKindly arrange payment to avoid penalties.\n\n— Reycord`
+        const message = `Dear ${client.client_name},\n\nThis is a friendly reminder that ${instLabel} of NGN ${balance.toLocaleString('en-NG')} for ${propLabel} is due on ${schedule.due_date}.\n\nKindly arrange payment to avoid penalties.\n\n— ${BRAND.name}`
 
         const res = await fetch(`https://graph.facebook.com/v18.0/${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`, {
           method: 'POST',

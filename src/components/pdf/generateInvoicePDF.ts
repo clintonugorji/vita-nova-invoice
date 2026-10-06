@@ -1,14 +1,11 @@
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import { Invoice } from '@/types/database'
+import { BRAND } from '@/config/branding'
 import { formatCurrencyPDF, calculateInvoiceTotals } from '@/lib/utils'
 const fmt = formatCurrencyPDF
 
-// Company brand colours (charcoal / grey / white)
-const BRAND_DARK: [number, number, number] = [17, 24, 39]    // #111827
-const BRAND_MID: [number, number, number]  = [75, 85, 99]    // #4b5563
-const BRAND_LIGHT: [number, number, number]= [243, 244, 246] // #f3f4f6
-const WHITE: [number, number, number]      = [255, 255, 255]
+import { BRAND_DARK, BRAND_MID, BRAND_LIGHT, WHITE, drawAccentStripe, drawLogoOnTile } from './pdfBrand'
 
 async function loadImageAsDataUrl(src: string): Promise<string | null> {
   try {
@@ -31,10 +28,10 @@ export async function generateInvoicePDF(invoice: Invoice, options?: { returnBas
   const pageW = doc.internal.pageSize.getWidth()
   const pageH = doc.internal.pageSize.getHeight()
 
-  const companyName    = 'REYCORD'
+  const companyName    = BRAND.name
   const companyAddress = 'No.8, Lake Chad Crescent, Maitama, Abuja.'
   const companyPhone   = process.env.NEXT_PUBLIC_COMPANY_PHONE ?? '+2348088880619'
-  const companyEmail   = process.env.NEXT_PUBLIC_COMPANY_EMAIL ?? ''
+  const companyEmail   = process.env.NEXT_PUBLIC_COMPANY_EMAIL ?? BRAND.supportEmail
   const companyWebsite = process.env.NEXT_PUBLIC_COMPANY_WEBSITE ?? ''
 
   // Bank account details
@@ -47,14 +44,13 @@ export async function generateInvoicePDF(invoice: Invoice, options?: { returnBas
   doc.setFillColor(...BRAND_DARK)
   doc.rect(0, 0, pageW, 42, 'F')
 
-  // Thin accent stripe at top
-  doc.setFillColor(...BRAND_MID)
-  doc.rect(0, 0, pageW, 3, 'F')
+  // Thin accent gradient stripe at top
+  drawAccentStripe(doc, 0, pageW, 3)
 
   // Load & place logo
-  const logoDataUrl = await loadImageAsDataUrl('/logo.png')
+  const logoDataUrl = await loadImageAsDataUrl(BRAND.logoPath)
   if (logoDataUrl) {
-    doc.addImage(logoDataUrl, 'PNG', 10, 6, 28, 28)
+    drawLogoOnTile(doc, logoDataUrl, 10, 6, 28)
   }
 
   // Company name & address (offset right if logo loaded)
@@ -67,8 +63,8 @@ export async function generateInvoicePDF(invoice: Invoice, options?: { returnBas
   doc.setFontSize(8)
   doc.setFont('helvetica', 'normal')
   doc.text(companyAddress, textX, 24)
-  doc.text([companyPhone, companyEmail].filter(Boolean).join('  |  '), textX, 30)
-  if (companyWebsite) doc.text(companyWebsite, textX, 36)
+  doc.text(`${companyPhone}  |  ${companyEmail}`, textX, 30)
+  doc.text(companyWebsite, textX, 36)
 
   // INVOICE label (right)
   doc.setFontSize(24)
@@ -307,7 +303,7 @@ export async function generateInvoicePDF(invoice: Invoice, options?: { returnBas
   doc.setTextColor(...BRAND_LIGHT)
   doc.text('Thank you for your business.', pageW / 2, pageH - 7, { align: 'center' })
   doc.setTextColor(...BRAND_MID)
-  if (companyWebsite) doc.text(companyWebsite, pageW / 2, pageH - 3, { align: 'center' })
+  doc.text(companyWebsite, pageW / 2, pageH - 3, { align: 'center' })
 
   if (options?.returnBase64) {
     const dataUri = doc.output('datauristring')

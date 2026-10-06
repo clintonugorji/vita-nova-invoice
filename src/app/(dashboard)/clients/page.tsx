@@ -67,8 +67,27 @@ export default function ClientsPage() {
   }
 
   const handleDelete = async (id: string) => {
+    // Clients with financial history are protected by DB constraints —
+    // check first so the user gets a clear explanation instead of silence.
+    const [{ count: sales }, { count: invoices }, { count: receipts }] = await Promise.all([
+      supabase.from('sales').select('id', { count: 'exact', head: true }).eq('client_id', id),
+      supabase.from('invoices').select('id', { count: 'exact', head: true }).eq('client_id', id),
+      supabase.from('receipts').select('id', { count: 'exact', head: true }).eq('client_id', id),
+    ])
+    const links: string[] = []
+    if (sales) links.push(`${sales} sale${sales > 1 ? 's' : ''}`)
+    if (invoices) links.push(`${invoices} invoice${invoices > 1 ? 's' : ''}`)
+    if (receipts) links.push(`${receipts} receipt${receipts > 1 ? 's' : ''}`)
+    if (links.length > 0) {
+      alert(`This client cannot be deleted — they have ${links.join(', ')} on record. Financial records must stay traceable to their client. You can edit the client's details instead.`)
+      return
+    }
     if (!confirm('Delete this client? This cannot be undone.')) return
-    await supabase.from('clients').delete().eq('id', id)
+    const { error } = await supabase.from('clients').delete().eq('id', id)
+    if (error) {
+      alert(`Could not delete client: ${error.message}`)
+      return
+    }
     fetchClients()
   }
 
@@ -199,7 +218,7 @@ export default function ClientsPage() {
               <p key={i} className="text-xs text-gray-600 mt-0.5">{e}</p>
             ))}
           </div>
-          <button onClick={() => setImportResult(null)} className="text-gray-400 hover:text-gray-600 shrink-0"><X size={16} /></button>
+          <button onClick={() => setImportResult(null)} className="text-gray-400 hover:text-gray-600 shrink-0" aria-label="Dismiss import result"><X size={16} /></button>
         </div>
       )}
 
@@ -264,12 +283,12 @@ export default function ClientsPage() {
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-1 justify-end">
                         <Link href={`/clients/${client.id}`}>
-                          <button className="p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded"><Eye size={15} /></button>
+                          <button className="p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded" aria-label="View client"><Eye size={15} /></button>
                         </Link>
                         <button onClick={() => { setEditing(client); setShowModal(true) }}
-                          className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded"><Pencil size={15} /></button>
+                          className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded" aria-label="Edit client"><Pencil size={15} /></button>
                         <button onClick={() => handleDelete(client.id)}
-                          className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded"><Trash2 size={15} /></button>
+                          className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded" aria-label="Delete client"><Trash2 size={15} /></button>
                       </div>
                     </td>
                   </tr>

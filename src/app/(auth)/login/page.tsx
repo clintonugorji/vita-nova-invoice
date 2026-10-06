@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/browser'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
+import { BRAND } from '@/config/branding'
 
 export default function LoginPage() {
   const [email, setEmail]       = useState('')
@@ -41,32 +42,32 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="w-full max-w-md">
-      <div className="animate-fade-up bg-white rounded-3xl shadow-xl shadow-ink/5 border border-gray-100 overflow-hidden">
+    <div className="w-[80%] max-w-[360px]">
+      {/* overflow-hidden guarantees the card can never grow a scrollbar */}
+      <div className="bg-white rounded-3xl shadow-xl shadow-gray-950/10 overflow-hidden animate-fade-up">
 
-        {/* Header */}
-        <div className="px-8 pt-8 pb-6 text-center border-b border-gray-100">
-          <div className="flex items-center justify-center mb-4">
-            <img src="/logo.png" alt="Reycord" className="w-20 h-20 object-contain" />
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight text-ink">Reycord</h1>
-          <p className="text-sm text-gray-400 mt-1">Invoice Management System</p>
+        {/* Header — the logo carries the wordmark, so no separate heading.
+            Logo height flexes with the viewport so the card always fits on screen. */}
+        <div className="px-8 pt-3 pb-0 text-center">
+          <img src={BRAND.logoPath} alt={BRAND.name}
+            className="h-[clamp(4.5rem,18dvh,9rem)] w-auto -my-3 mx-auto object-contain" />
+          <p className="text-sm text-gray-400">{BRAND.tagline}</p>
         </div>
 
         {/* Form */}
-        <div className="animate-fade-up [animation-delay:150ms] px-8 py-7">
-          <h2 className="text-base font-semibold text-gray-800 mb-5">
+        <div className="px-8 pt-4 pb-5 animate-fade-up-form">
+          <h2 className="text-base font-semibold text-gray-800 mb-4">
             {mode === 'reset' ? 'Reset your password' : 'Sign in to your account'}
           </h2>
 
           {error && (
-            <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">{error}</div>
+            <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700">{error}</div>
           )}
           {info && (
-            <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-sm text-green-700">{info}</div>
+            <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-xl text-sm text-green-700">{info}</div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-3.5">
             <Input
               label="Email Address"
               type="email"
@@ -92,25 +93,27 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          <div className="text-center mt-4">
+          <div className="text-center mt-3">
             <button
               type="button"
               onClick={() => { setMode(mode === 'signin' ? 'reset' : 'signin'); setError(''); setInfo('') }}
-              className="text-sm text-gray-600 hover:text-gray-900 hover:underline"
+              className="text-sm text-gray-600 hover:text-ink hover:underline transition-colors"
             >
               {mode === 'signin' ? 'Forgot your password?' : 'Back to sign in'}
             </button>
           </div>
 
-          <p className="text-center text-xs text-gray-400 mt-5">
+          <p className="text-center text-xs text-gray-400 mt-3">
             New staff accounts are created by an administrator.
           </p>
         </div>
       </div>
 
-      <p className="animate-fade-up [animation-delay:300ms] text-center text-gray-400 text-xs mt-6">
-        © 2025 Reycord. All rights reserved.
-      </p>
+      <div className="text-center mt-3 animate-fade-up-footer">
+        <p className="inline-block text-xs text-gray-600 bg-white/60 backdrop-blur-md rounded-full px-4 py-1.5">
+          {BRAND.copyright}
+        </p>
+      </div>
     </div>
   )
 }

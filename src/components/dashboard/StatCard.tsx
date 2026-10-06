@@ -19,7 +19,7 @@ export function StatCard({ label, value, icon: Icon, iconColor = 'text-gray-600'
     <div
       onClick={onClick}
       className={cn(
-        'bg-white rounded-2xl border border-gray-200/60 shadow-sm p-5 transition-all',
+        'bg-white rounded-2xl border border-gray-200/60 shadow-[0_1px_2px_rgba(16,24,40,0.04),0_2px_8px_rgba(16,24,40,0.04)] p-5 transition-all',
         onClick && 'cursor-pointer hover:shadow-md hover:border-gray-300 hover:-translate-y-0.5 active:translate-y-0'
       )}
     >

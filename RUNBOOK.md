@@ -1,10 +1,10 @@
-# Reycord Invoice — Operations Runbook
+# Reycord — Operations Runbook
 
 ## Production Stack
 
 | Component | Service | Notes |
 |---|---|---|
-| Hosting | Vercel | Project: `vng-invoice-system` |
+| Hosting | Vercel | Project: `reycord` (formerly `vngfinance`) |
 | Database | Supabase | Postgres + RLS + Storage + pg_cron |
 | Email | Gmail SMTP (nodemailer) | App Password auth |
 | WhatsApp | Meta WhatsApp Business Cloud API | Phone + access token |

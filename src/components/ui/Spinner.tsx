@@ -9,7 +9,7 @@ export function Spinner({ size = 'md', className }: SpinnerProps) {
   const sizes = { sm: 'h-4 w-4', md: 'h-6 w-6', lg: 'h-10 w-10' }
   return (
     <svg
-      className={cn('animate-spin text-amber-600', sizes[size], className)}
+      className={cn('animate-spin text-ink', sizes[size], className)}
       fill="none"
       viewBox="0 0 24 24"
     >

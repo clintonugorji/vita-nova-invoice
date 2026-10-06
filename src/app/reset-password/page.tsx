@@ -4,6 +4,8 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/browser'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
+import { BRAND } from '@/config/branding'
+import { AuroraBackground } from '@/components/ui/Aurora'
 
 export default function ResetPasswordPage() {
   const [password, setPassword]       = useState('')
@@ -34,20 +36,17 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <div className="auth-aurora relative min-h-screen flex items-center justify-center p-4 overflow-hidden">
-      <div className="animate-blob absolute -top-40 -right-40 w-[32rem] h-[32rem] rounded-full bg-gradient-to-br from-amber-300/40 to-rose-400/30 blur-3xl" aria-hidden />
-      <div className="animate-blob-slow absolute -bottom-40 -left-40 w-[32rem] h-[32rem] rounded-full bg-gradient-to-tr from-violet-400/30 to-rose-300/20 blur-3xl" aria-hidden />
-      <div className="relative z-10 w-full max-w-md">
-        <div className="animate-fade-up bg-white rounded-3xl shadow-xl shadow-ink/5 border border-gray-100 overflow-hidden">
-          <div className="px-8 pt-8 pb-6 text-center border-b border-gray-100">
-            <div className="flex items-center justify-center mb-4">
-              <img src="/logo.png" alt="Reycord" className="w-20 h-20 object-contain" />
-            </div>
-            <h1 className="text-xl font-bold text-gray-900">Set a new password</h1>
+    <AuroraBackground>
+      <div className="w-[80%] max-w-[360px]">
+        <div className="bg-white rounded-3xl shadow-xl shadow-gray-950/10 overflow-hidden animate-fade-up">
+          <div className="px-8 pt-3 pb-0 text-center">
+            <img src={BRAND.logoPath} alt={BRAND.name}
+              className="h-[clamp(4.5rem,18dvh,9rem)] w-auto -my-3 mx-auto object-contain" />
+            <h1 className="text-lg font-bold tracking-tight text-ink">Set a new password</h1>
             <p className="text-sm text-gray-400 mt-1">Choose a password you haven't used before</p>
           </div>
 
-          <div className="px-8 py-7">
+          <div className="px-8 pt-4 pb-5 animate-fade-up-form">
             {error && <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">{error}</div>}
             {info  && <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-sm text-green-700">{info}</div>}
 
@@ -69,6 +68,6 @@ export default function ResetPasswordPage() {
           </div>
         </div>
       </div>
-    </div>
+    </AuroraBackground>
   )
 }

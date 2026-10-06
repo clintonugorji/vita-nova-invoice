@@ -76,10 +76,10 @@ export default function SalesPage() {
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-1 justify-end">
                           <Link href={`/sales/${sale.id}`}>
-                            <button className="p-1.5 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded"><Eye size={15} /></button>
+                            <button className="p-1.5 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded" aria-label="View sale"><Eye size={15} /></button>
                           </Link>
                           <button onClick={() => { setEditing(sale); setShowModal(true) }}
-                            className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded"><Pencil size={15} /></button>
+                            className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded" aria-label="Edit sale"><Pencil size={15} /></button>
                           <button onClick={async () => {
                             if (!confirm('Archive this sale? It will be hidden from lists, but its payment and receipt history is preserved for audit.')) return
                             await supabase.from('properties').update({ status: 'available' }).eq('id', sale.property_id)

@@ -1,14 +1,9 @@
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import { formatCurrencyPDF, formatDate } from '@/lib/utils'
+import { BRAND } from '@/config/branding'
 
-const BRAND_DARK: [number, number, number] = [17, 24, 39]
-const BRAND_MID: [number, number, number]  = [75, 85, 99]
-const BRAND_LIGHT: [number, number, number]= [243, 244, 246]
-const ACCENT: [number, number, number]     = [217, 119, 6]
-const WHITE: [number, number, number]      = [255, 255, 255]
-const GREEN: [number, number, number]      = [21, 128, 61]
-const RED: [number, number, number]        = [185, 28, 28]
+import { BRAND_DARK, BRAND_MID, BRAND_LIGHT, ACCENT, WHITE, GREEN, RED, drawAccentStripe, drawLogoOnTile } from './pdfBrand'
 
 export interface StatementSale {
   property_label: string          // "Estate — Plot N"
@@ -55,10 +50,10 @@ export async function generateStatementPDF(data: StatementData): Promise<void> {
   const pageW = doc.internal.pageSize.getWidth()
   const pageH = doc.internal.pageSize.getHeight()
 
-  const companyName    = 'REYCORD'
+  const companyName    = BRAND.name
   const companyAddress = 'No.8, Lake Chad Crescent, Maitama, Abuja.'
   const companyPhone   = process.env.NEXT_PUBLIC_COMPANY_PHONE ?? '+2348088880619'
-  const companyEmail   = process.env.NEXT_PUBLIC_COMPANY_EMAIL ?? ''
+  const companyEmail   = process.env.NEXT_PUBLIC_COMPANY_EMAIL ?? BRAND.supportEmail
   const companyWebsite = process.env.NEXT_PUBLIC_COMPANY_WEBSITE ?? ''
 
   const bankName      = process.env.NEXT_PUBLIC_BANK_NAME    ?? 'Lotus Bank'
@@ -68,11 +63,10 @@ export async function generateStatementPDF(data: StatementData): Promise<void> {
   // ── HEADER BAR ─────────────────────────────────────────────
   doc.setFillColor(...BRAND_DARK)
   doc.rect(0, 0, pageW, 38, 'F')
-  doc.setFillColor(...ACCENT)
-  doc.rect(0, 0, pageW, 3, 'F')
+  drawAccentStripe(doc, 0, pageW, 3)
 
-  const logoDataUrl = await loadImageAsDataUrl('/logo.png')
-  if (logoDataUrl) doc.addImage(logoDataUrl, 'PNG', 12, 6, 26, 26)
+  const logoDataUrl = await loadImageAsDataUrl(BRAND.logoPath)
+  if (logoDataUrl) drawLogoOnTile(doc, logoDataUrl, 12, 6, 26)
 
   const textX = logoDataUrl ? 44 : 14
   doc.setTextColor(...WHITE)
@@ -82,7 +76,7 @@ export async function generateStatementPDF(data: StatementData): Promise<void> {
   doc.setFontSize(7.5)
   doc.setFont('helvetica', 'normal')
   doc.text(companyAddress, textX, 20)
-  doc.text([companyPhone, companyEmail, companyWebsite].filter(Boolean).join('  |  '), textX, 25)
+  doc.text(`${companyPhone}  |  ${companyEmail}  |  ${companyWebsite}`, textX, 25)
 
   doc.setFontSize(17)
   doc.setFont('helvetica', 'bold')

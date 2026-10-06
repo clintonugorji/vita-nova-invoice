@@ -69,12 +69,18 @@ export function BreakdownDrawer({ type, onClose }: BreakdownDrawerProps) {
       } else if (type === 'invoices_sent') {
         const { data: d } = await supabase
           .from('invoices').select('*, client:clients(client_name), items:invoice_items(*)')
-          .neq('status', 'draft').order('invoice_date', { ascending: false })
+          .neq('status', 'draft').is('deleted_at', null)
+          .order('invoice_date', { ascending: false })
         result = d ?? []
       } else if (type === 'overdue') {
+        // Derived from due_date (not the cron-updated flag) and excludes
+        // archived invoices — must always agree with the dashboard card.
         const { data: d } = await supabase
           .from('invoices').select('*, client:clients(client_name), items:invoice_items(*)')
-          .eq('status', 'overdue').order('due_date')
+          .in('status', ['sent', 'overdue'])
+          .lt('due_date', new Date().toISOString().split('T')[0])
+          .is('deleted_at', null)
+          .order('due_date')
         result = d ?? []
       } else if (type === 'payments') {
         const { data: d } = await supabase
@@ -108,7 +114,7 @@ export function BreakdownDrawer({ type, onClose }: BreakdownDrawerProps) {
             <h2 className="text-lg font-bold text-gray-900">{TITLES[type]}</h2>
             {!loading && <p className="text-sm text-gray-400">{data.length} {data.length === 1 ? 'record' : 'records'}</p>}
           </div>
-          <button onClick={onClose} className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg">
+          <button onClick={onClose} aria-label="Close panel" className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg">
             <X size={18} />
           </button>
         </div>

@@ -177,7 +177,7 @@ export default function PropertiesPage() {
               <p key={i} className="text-xs text-gray-600 mt-0.5">{e}</p>
             ))}
           </div>
-          <button onClick={() => setImportResult(null)} className="text-gray-400 hover:text-gray-600"><X size={16} /></button>
+          <button onClick={() => setImportResult(null)} className="text-gray-400 hover:text-gray-600" aria-label="Dismiss import result"><X size={16} /></button>
         </div>
       )}
 
@@ -192,7 +192,7 @@ export default function PropertiesPage() {
           {STATUS_FILTER.map(s => (
             <button key={s} onClick={() => setStatusFilter(s)}
               className={`px-3 py-1.5 text-xs font-medium rounded-lg capitalize transition-colors ${
-                statusFilter === s ? 'bg-gray-900 text-white' : 'bg-white border border-gray-300 text-gray-600 hover:bg-gray-50'
+                statusFilter === s ? 'bg-ink text-white' : 'bg-white border border-gray-300 text-gray-600 hover:bg-gray-50'
               }`}>
               {s}
             </button>
@@ -234,9 +234,9 @@ export default function PropertiesPage() {
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-1 justify-end">
                         <button onClick={() => { setEditing(p); setShowModal(true) }}
-                          className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded"><Pencil size={15} /></button>
+                          className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded" aria-label="Edit property"><Pencil size={15} /></button>
                         <button onClick={() => handleDelete(p.id)}
-                          className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded"><Trash2 size={15} /></button>
+                          className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded" aria-label="Delete property"><Trash2 size={15} /></button>
                       </div>
                     </td>
                   </tr>

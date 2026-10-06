@@ -1,10 +1,13 @@
 'use client'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Menu, Bell, LogOut, ChevronDown, User, Settings } from 'lucide-react'
+import { Menu, LogOut, ChevronDown, Settings } from 'lucide-react'
+import { NotificationsBell } from '@/components/layout/NotificationsBell'
+import { identifyUser, resetAnalytics } from '@/components/analytics/PostHogProvider'
 import { createClient } from '@/lib/supabase/browser'
 import { Profile } from '@/types/database'
+import { BRAND } from '@/config/branding'
 
 interface TopbarProps {
   profile: Profile
@@ -13,17 +16,41 @@ interface TopbarProps {
 
 export function Topbar({ profile, onMenuClick }: TopbarProps) {
   const [menuOpen, setMenuOpen] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
   const router = useRouter()
   const supabase = createClient()
 
+  useEffect(() => {
+    identifyUser(profile.id, { role: profile.role, name: profile.full_name ?? undefined })
+  }, [profile.id, profile.role, profile.full_name])
+
+  // Close on outside click/Escape. Document listener rather than a fixed
+  // overlay — the header's backdrop-blur traps fixed elements inside it.
+  useEffect(() => {
+    if (!menuOpen) return
+    const onPointerDown = (e: MouseEvent | TouchEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenuOpen(false) }
+    document.addEventListener('mousedown', onPointerDown)
+    document.addEventListener('touchstart', onPointerDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown)
+      document.removeEventListener('touchstart', onPointerDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [menuOpen])
+
   const handleSignOut = async () => {
+    resetAnalytics()
     await supabase.auth.signOut()
     router.push('/login')
     router.refresh()
   }
 
   return (
-    <header className="h-16 bg-white/80 backdrop-blur border-b border-gray-200/60 flex items-center justify-between px-4 lg:px-6 shrink-0">
+    <header className="h-16 bg-white/80 backdrop-blur-md border-b border-gray-200/60 flex items-center justify-between px-4 lg:px-6 shrink-0 sticky top-0 z-30">
       <div className="flex items-center gap-3">
         <button
           onClick={onMenuClick}
@@ -32,23 +59,21 @@ export function Topbar({ profile, onMenuClick }: TopbarProps) {
           <Menu size={20} />
         </button>
         <div className="hidden lg:block">
-          <p className="text-sm font-semibold text-ink tracking-tight">
-            {process.env.NEXT_PUBLIC_COMPANY_NAME ?? 'Reycord'}
+          <p className="text-sm font-semibold tracking-tight text-ink">
+            {BRAND.name}
           </p>
         </div>
       </div>
 
       <div className="flex items-center gap-2">
-        <button className="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg relative">
-          <Bell size={18} />
-        </button>
+        <NotificationsBell />
 
-        <div className="relative">
+        <div className="relative" ref={menuRef}>
           <button
             onClick={() => setMenuOpen(!menuOpen)}
-            className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-gray-100 transition-colors"
+            className="flex items-center gap-2 px-3 py-2 rounded-full hover:bg-gray-100 transition-colors"
           >
-            <div className="w-7 h-7 rounded-full brand-gradient flex items-center justify-center text-white text-xs font-semibold">
+            <div className="w-7 h-7 rounded-full accent-gradient flex items-center justify-center text-white text-xs font-semibold">
               {profile.full_name?.charAt(0).toUpperCase()}
             </div>
             <div className="hidden sm:block text-left">
@@ -60,8 +85,7 @@ export function Topbar({ profile, onMenuClick }: TopbarProps) {
 
           {menuOpen && (
             <>
-              <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} />
-              <div className="absolute right-0 mt-1 w-48 bg-white rounded-lg border border-gray-200 shadow-lg z-20 py-1">
+              <div className="absolute right-0 mt-1 w-48 bg-white rounded-2xl border border-gray-200/60 shadow-lg shadow-gray-900/5 z-20 py-1 animate-modal-in">
                 <div className="px-4 py-2 border-b border-gray-100">
                   <p className="text-xs text-gray-500">Signed in as</p>
                   <p className="text-sm font-medium text-gray-900 truncate">{profile.full_name}</p>

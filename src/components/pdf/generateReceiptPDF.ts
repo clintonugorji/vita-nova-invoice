@@ -1,11 +1,8 @@
 import jsPDF from 'jspdf'
 import { formatCurrencyPDF, formatDate } from '@/lib/utils'
+import { BRAND } from '@/config/branding'
 
-const BRAND_DARK: [number, number, number] = [17, 24, 39]
-const BRAND_MID: [number, number, number]  = [75, 85, 99]
-const BRAND_LIGHT: [number, number, number]= [243, 244, 246]
-const ACCENT: [number, number, number]     = [217, 119, 6]
-const WHITE: [number, number, number]      = [255, 255, 255]
+import { BRAND_DARK, BRAND_MID, BRAND_LIGHT, ACCENT, WHITE, drawAccentStripe, drawLogoOnTile } from './pdfBrand'
 
 interface ReceiptData {
   receipt_number: string
@@ -52,10 +49,10 @@ export async function generateReceiptPDF(data: ReceiptData, options?: { returnBa
   const pageW = doc.internal.pageSize.getWidth()
   const pageH = doc.internal.pageSize.getHeight()
 
-  const companyName    = 'REYCORD'
+  const companyName    = BRAND.name
   const companyAddress = 'No.8, Lake Chad Crescent, Maitama, Abuja.'
   const companyPhone   = process.env.NEXT_PUBLIC_COMPANY_PHONE ?? '+2348088880619'
-  const companyEmail   = process.env.NEXT_PUBLIC_COMPANY_EMAIL ?? ''
+  const companyEmail   = process.env.NEXT_PUBLIC_COMPANY_EMAIL ?? BRAND.supportEmail
   const companyWebsite = process.env.NEXT_PUBLIC_COMPANY_WEBSITE ?? ''
 
   const bankName      = process.env.NEXT_PUBLIC_BANK_NAME    ?? 'Lotus Bank'
@@ -65,12 +62,11 @@ export async function generateReceiptPDF(data: ReceiptData, options?: { returnBa
   // ── HEADER BAR ───────────────────────────────────────────────────────────────
   doc.setFillColor(...BRAND_DARK)
   doc.rect(0, 0, pageW, 38, 'F')
-  doc.setFillColor(...ACCENT)
-  doc.rect(0, 0, pageW, 3, 'F')
+  drawAccentStripe(doc, 0, pageW, 3)
 
-  const logoDataUrl = await loadImageAsDataUrl('/logo.png')
+  const logoDataUrl = await loadImageAsDataUrl(BRAND.logoPath)
   if (logoDataUrl) {
-    doc.addImage(logoDataUrl, 'PNG', 12, 6, 26, 26)
+    drawLogoOnTile(doc, logoDataUrl, 12, 6, 26)
   }
 
   const textX = logoDataUrl ? 44 : 14
@@ -81,7 +77,7 @@ export async function generateReceiptPDF(data: ReceiptData, options?: { returnBa
   doc.setFontSize(8)
   doc.setFont('helvetica', 'normal')
   doc.text(companyAddress, textX, 21)
-  doc.text([companyPhone, companyEmail, companyWebsite].filter(Boolean).join('  |  '), textX, 26)
+  doc.text(`${companyPhone}  |  ${companyEmail}  |  ${companyWebsite}`, textX, 26)
 
   doc.setFontSize(26)
   doc.setFont('helvetica', 'bold')
@@ -277,7 +273,7 @@ export async function generateReceiptPDF(data: ReceiptData, options?: { returnBa
   doc.text('Thank you for your payment. This is a computer-generated receipt.', pageW / 2, pageH - 6, { align: 'center' })
   doc.setFont('helvetica', 'normal')
   doc.setTextColor(...BRAND_MID)
-  if (companyWebsite) doc.text(companyWebsite, pageW / 2, pageH - 2.5, { align: 'center' })
+  doc.text(companyWebsite, pageW / 2, pageH - 2.5, { align: 'center' })
 
   if (options?.returnBase64) {
     const dataUri = doc.output('datauristring')
