@@ -1,4 +1,4 @@
-# Disaster Recovery Plan — VNG Invoice System
+# Disaster Recovery Plan — Reycord Invoice System
 
 *Last updated: June 2026. Review quarterly.*
 
