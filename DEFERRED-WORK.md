@@ -6,7 +6,7 @@ found by inspection and is recorded with its evidence so it can be picked up col
 Nothing here has been approved for execution. Items move out only when explicitly
 approved. Append to this file as new findings land.
 
-Last updated: 2026-10-06 · branch `saas-conversion` @ `994180d`
+Last updated: 2026-10-11 · branch `saas-conversion` @ `23bf6e5`
 
 Status key: `OPEN` · `BLOCKED` (waiting on someone/something) · `APPROVED` (cleared to do) · `DONE`
 
@@ -14,17 +14,34 @@ Status key: `OPEN` · `BLOCKED` (waiting on someone/something) · `APPROVED` (cl
 
 ## A. Blocks the SaaS conversion — resolve before any tenancy work
 
-### A1 — Production frontend does not serve `BLOCKED`
-The original reported symptom, still unresolved. Supabase is healthy and the daily
-Vercel cron (`/api/reminders/process`, 09:00) runs fine and returns 200, so the
-serverless side deploys. But gateway logs showed **no browser traffic at all** in
-24h — no auth calls, no page-driven REST. The app fails before it reaches Supabase.
-Leading causes: Deployment Protection (login wall), or missing
-`NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` in Vercel Production
-(the cron would still work, since it runs server-side with the service-role key).
-**Blocked on:** Vercel connection re-authorized for the `reycord` project + team
-(every project-level read returns 403/404 today), and/or the environment network
-policy allowing `reycord.vercel.app`.
+### A1 — Production frontend does not serve `RESOLVED` (2026-10-11)
+Confirmed working. On 2026-10-06 between 23:51:57 and 23:52:35 UTC an authenticated
+admin performed six sequential property deletions through the UI (`audit_log`,
+actor `9399f705…`, role `admin`). Six deletes 5-10s apart is a person clicking, so
+the frontend was reachable and functional roughly 8.5h after the checkpoint. Owner
+confirmed on 2026-10-11 that he reached it on the 6th.
+
+Original symptom was therefore intermittent or specific to how it was being reached,
+not a dead deployment. Root cause never identified: `edge_logs` retains only 24h so
+the 6 Oct traffic is gone, and the Vercel connection is still unauthorized for the
+`reycord` project (`get_project` → 404 again on 2026-10-11), so deployment
+protection and env vars remain unreadable. Reopen if it recurs.
+
+Note: no browser traffic in the 24h to 2026-10-11 — only the 09:00 cron. That is
+low usage, not an outage.
+
+### A1b — Six property deletions (2026-10-06) `RESOLVED — not an incident`
+`properties` went 16 → 10. Owner confirmed on 2026-10-11 the deletions were
+intentional: clearing out imported property records. All six were status
+`available`, none sold, `sales` still 0, so no financial records were orphaned.
+No recovery needed.
+
+Worth keeping for the lesson: `properties` has no `deleted_at`, so these were hard
+deletes on a database with no automated backup and no PITR. They remain recoverable
+only because migration `015`'s `audit_log` captured complete `old_data` for all six
+(verified 6/6), plus the 2026-10-06 JSON export. That was luck, not design — see A2.
+Also note the business row total still read 65 before and after (properties −6,
+audit_log +6), so a totals-only check would have missed it.
 
 ### A2 — No database backup of any kind `BLOCKED`
 Org `Clinton's Org` is on plan `free`: no automated backups, no PITR, no branching.
@@ -85,11 +102,12 @@ Read-only to test.
 ### B3 — Leaked password protection disabled `OPEN`
 Supabase Auth advisory. One dashboard toggle, free, checks against HaveIBeenPwned.
 
-### B4 — PostgREST timeout on the reminders query `OPEN`
-One `Warp server error: Thread killed by timeout manager` immediately after the
-09:12 cron hit. That query nests four levels of embeds
-(`client`, `schedule`, `sale→property`). Harmless at 65 rows; a real timeout source
-at scale. Watch or flatten.
+### B4 — PostgREST timeout on the reminders query `OPEN — worsening`
+Now **2 occurrences in 24h** (2026-10-11 02:47 and 09:12), up from 1 on 2026-10-06.
+The 09:12 one lands immediately after the cron. That query nests four levels of
+embeds (`client`, `schedule`, `sale→property`). Still not user-facing, but it is a
+pattern now rather than a one-off — stop treating it as noise. Flatten the query or
+split the embeds.
 
 ### B5 — Public invoice/receipt tokens never expire `OPEN`
 From `RUNBOOK.md` known limitations. `/view/[token]` and `/view/receipt/[token]` are
@@ -188,3 +206,107 @@ immediately before `derive_overdue_at_read` (15:02) and `add_missing_fk_indexes`
 almost certainly predates all three August migrations, including the two security
 controls recovered in `027`. Good future use: a throwaway **restore target** to
 prove a `pg_dump` actually restores. Not a SaaS baseline (see A3).
+
+---
+
+## E. Messaging — make it stand alone, then test send/receive
+
+Next line of work, opened 2026-10-11 at the owner's direction. The messaging layer
+was built against a particular company's accounts and has never been tested
+end-to-end. Two separate problems: **ownership** (whose accounts send) and
+**coverage** (receiving is not built).
+
+### E1 — WhatsApp templates are registered under the old company's Meta account `OPEN`
+`src/lib/whatsapp.ts` defines four templates by name only —
+`invoice_notification`, `payment_due_reminder`, `payment_overdue`,
+`payment_confirmation` — and its own comment says to register them in
+"Meta Business Manager → WhatsApp → Message Templates". Templates live on a
+WhatsApp Business Account owned by a Meta Business, i.e. the original company's.
+Standing alone needs: a Reycord Meta Business + WABA, a sending phone number, and
+all four templates re-submitted and **approved** by Meta.
+
+**Specific risk:** the code comments describe bodies ending "— Reycord", but the
+rebrand (`221bbc4`) changed code, not Meta-side registrations. The approved text at
+Meta most likely still says the old company name. Template bodies cannot be edited
+freely after approval — verify before assuming, and expect re-submission.
+Approval is not instant; this is the long-lead item of the whole effort.
+
+### E2 — WhatsApp credentials are the old company's `OPEN`
+`WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_APP_SECRET`,
+`WHATSAPP_WEBHOOK_VERIFY_TOKEN` all point at the original Meta app. New WABA means
+all four are reissued, and the webhook URL must be re-registered with Meta.
+
+### E3 — Inbound WhatsApp is not implemented at all `OPEN`
+The owner asked about "sending and receiving". Receiving does not exist.
+`src/app/api/whatsapp/webhook/route.ts` reads only `value.statuses` and handles
+`sent | delivered | read | failed`. It never touches `value.messages`, so a client
+replying to a Reycord WhatsApp message is silently discarded — 0 matches for
+inbound handling. The signature verification, admin client and `whatsapp_messages`
+update path are all sound; this is missing scope, not a defect.
+
+Decide what receiving should mean before building: capture replies into
+`whatsapp_messages`, thread them to a client, surface them in the dashboard, notify
+someone? Also note the 24-hour customer service window — outside it, only approved
+templates may be sent, so a reply UI needs that rule encoded.
+
+### E4 — Reminder cron sends WhatsApp with an unnormalized phone `OPEN — real bug`
+Verified inconsistency between the two send paths:
+- `src/app/api/whatsapp/send/route.ts:102` calls `normalizePhone(phone)` and passes
+  the result → correct (`080…` → `23480…`)
+- `src/app/api/reminders/process/route.ts:61` passes `to: client.phone` **raw** →
+  no normalization
+
+`sendWhatsAppTemplate` only strips non-digits; it does not add the country code. So
+manual sends work and automated reminders would send a local `080…` number straight
+to Meta. Never caught because `payment_schedules` and `installment_reminders` are
+both empty — the path has never fired with data. Fix before testing reminders, or
+the first real test fails for a reason unrelated to configuration.
+Cleanest fix: normalize inside `sendWhatsAppTemplate` so no caller can skip it.
+
+### E5 — Email sender identity still belongs to the old company `OPEN`
+`src/lib/mailer.ts` is in better shape than WhatsApp: `FROM_NAME` already comes from
+`BRAND.emailName` ('Reycord'), and it prefers the Brevo HTTP API over SMTP with
+genuinely good error messages. What is still coupled:
+- `FROM_ADDRESS = EMAIL_FROM_ADDRESS ?? EMAIL_USER` — must be a sender **verified in
+  Brevo** under a Reycord-controlled domain
+- legacy `GMAIL_USER` / `GMAIL_APP_PASSWORD` are still read as fallbacks
+- `RUNBOOK.md` records "Gmail SMTP — 500/day limit, no DKIM under
+  `vitanovagroup.ng`" — deliverability is currently tied to the old domain
+- `BRAND.supportEmail` is `support@reycord.com`; whether that domain exists and can
+  receive mail is unverified
+
+Standing alone needs a Reycord sending domain with SPF/DKIM/DMARC verified in Brevo.
+Without DKIM on an own domain, invoices will land in spam — this is the item that
+most affects whether customers actually see what the app sends.
+
+### E6 — Inbound email is not implemented `OPEN`
+Email is send-only. `email_history` logs sends; there is no inbound route, parser or
+webhook. If "receiving" includes clients replying to an invoice email, that is new
+scope (Brevo inbound parsing or a dedicated mailbox).
+
+### E7 — Graph API pinned to v18.0 `OPEN`
+`src/lib/whatsapp.ts:3` → `https://graph.facebook.com/v18.0`. Meta retires versions
+on a rolling ~2-year schedule; v18.0 is old. Check its status and bump while the
+messaging work is open, rather than discovering it as an outage.
+
+### E8 — Nigeria-only phone normalization `OPEN — matters for SaaS`
+`normalizePhone` hardcodes the `+234` rule (leading `0`, 11 digits → `234…`).
+Correct for today's single-country use. For multi-tenant SaaS with any non-Nigerian
+tenant it is wrong. Needs a per-tenant default country or full E.164 input.
+
+### E9 — **Architectural decision needed before any of E1-E8** `OPEN`
+Today there is **one global set** of WhatsApp and email credentials, so every message
+sends as Reycord. Under multi-tenancy that forces a choice:
+
+- **Platform sends on behalf of tenants** — one Reycord WABA and sending domain,
+  tenant name as a template parameter. Simple, one approval cycle, cheap; but all
+  tenants share sender reputation and one tenant's spam complaints hurt everyone,
+  and messages read as "from Reycord" not from the tenant's business.
+- **Per-tenant credentials** — each tenant brings their own WABA/sender. Proper
+  isolation and tenant-branded messages; but every tenant needs a Meta Business and
+  template approval before they can send anything, which is a brutal onboarding
+  step, and credentials then become per-tenant secrets to store and rotate.
+
+This decision shapes the tenancy schema (per-tenant credential columns or not) and
+therefore belongs **before** the multi-tenant design work, not after. It is the one
+item in section E that is genuinely blocking rather than sequential.
