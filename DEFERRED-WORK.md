@@ -6,7 +6,7 @@ found by inspection and is recorded with its evidence so it can be picked up col
 Nothing here has been approved for execution. Items move out only when explicitly
 approved. Append to this file as new findings land.
 
-Last updated: 2026-10-11 · branch `saas-conversion` @ `23bf6e5`
+Last updated: 2026-10-11 · branch `saas-conversion` @ `6cc0bfd`
 
 Status key: `OPEN` · `BLOCKED` (waiting on someone/something) · `APPROVED` (cleared to do) · `DONE`
 
@@ -294,7 +294,7 @@ messaging work is open, rather than discovering it as an outage.
 Correct for today's single-country use. For multi-tenant SaaS with any non-Nigerian
 tenant it is wrong. Needs a per-tenant default country or full E.164 input.
 
-### E9 — **Architectural decision needed before any of E1-E8** `OPEN`
+### E9 — Messaging architecture `DECIDED 2026-10-11 — Option B (per-tenant credentials)`
 Today there is **one global set** of WhatsApp and email credentials, so every message
 sends as Reycord. Under multi-tenancy that forces a choice:
 
@@ -307,6 +307,23 @@ sends as Reycord. Under multi-tenancy that forces a choice:
   template approval before they can send anything, which is a brutal onboarding
   step, and credentials then become per-tenant secrets to store and rotate.
 
-This decision shapes the tenancy schema (per-tenant credential columns or not) and
-therefore belongs **before** the multi-tenant design work, not after. It is the one
-item in section E that is genuinely blocking rather than sequential.
+**Owner chose Option B: per-tenant credentials.** Each tenant brings their own
+WhatsApp Business Account and verified email sender.
+
+Consequences now locked in for the tenancy schema:
+- tenant-scoped storage for WhatsApp credentials (WABA/phone number id, access
+  token, app secret, webhook verify token) and email sender (Brevo key or SMTP,
+  from-address)
+- those are **secrets**, so they need encryption at rest and must never be
+  readable through RLS by tenant members other than owners/admins
+- the webhook route must resolve *which tenant* an incoming Meta event belongs to,
+  since one endpoint now serves many WABAs
+- template names stay shared (every tenant registers the same four), but approval
+  status becomes per-tenant state the app must track and surface
+- onboarding gains a hard dependency: a tenant cannot send anything until their own
+  Meta approval lands
+
+**Recommended refinement, not yet decided:** build the schema for B but allow a
+platform fallback sender, so a tenant can operate from day one and switch to their
+own credentials once approved. Keeps B as the end state without making Meta's
+approval queue a launch blocker. Raise with owner before schema design.
