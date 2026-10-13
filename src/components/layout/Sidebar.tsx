@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
   LayoutDashboard, Users, Building2, TrendingUp, FileText,
-  CreditCard, Receipt, Mail, UserCog, X, MessageCircle, Settings, Landmark, BarChart3,
+  CreditCard, Receipt, Mail, UserCog, X, MessageCircle, Settings, Landmark, BarChart3, Sparkles,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { UserRole } from '@/types/database'
@@ -18,6 +18,7 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { href: '/', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/briefing', label: 'Weekly Briefing', icon: Sparkles, adminOnly: true },
   { href: '/clients', label: 'Clients', icon: Users },
   { href: '/properties', label: 'Properties', icon: Building2 },
   { href: '/sales', label: 'Sales', icon: TrendingUp },

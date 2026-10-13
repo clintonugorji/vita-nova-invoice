@@ -11,6 +11,7 @@ A production-ready client management, invoicing and payment platform built with 
 - **Payments** — Record payments per sale, track progress with visual bar
 - **Receipts** — Auto-generated on payment, downloadable PDF
 - **Dashboard** — Revenue charts, outstanding balances, overdue alerts
+- **AI Weekly Briefing** — Plain-English summary of the week (wins, risks, actions) for admins, generated on demand or every Monday; all figures computed in SQL, the AI only explains them
 - **Role-Based Access** — Admin and Staff roles with guarded routes
 - **Email** — Resend integration (stubbed — activate with `RESEND_API_KEY`)
 
@@ -127,3 +128,15 @@ Add Client → Add Property → Create Sale → Record Payments → Generate Inv
 | `NEXT_PUBLIC_APP_URL` | No | App URL for email links |
 | `RESEND_API_KEY` | No | Activates email sending |
 | `RESEND_FROM_EMAIL` | No | Sender address for emails |
+| `ANTHROPIC_API_KEY` | No | Activates the AI Weekly Briefing (server-side only) |
+| `ANTHROPIC_MODEL` | No | Override the briefing model (default `claude-sonnet-5-5`) |
+| `BRIEFING_TIMEZONE` | No | Timezone for briefing weeks (default `Africa/Lagos`) |
+| `CRON_SECRET` | For crons | Protects the reminder and weekly briefing cron endpoints |
+
+## AI Weekly Briefing
+
+1. Run `supabase/migrations/027_ai_briefings.sql` in the Supabase SQL editor.
+2. Set `ANTHROPIC_API_KEY` (and `CRON_SECRET` if not already set) in Vercel.
+3. Admins open **Weekly Briefing** in the sidebar and click **Generate now**. A briefing for the Mon–Sun week is also created automatically every Monday at 07:00 Lagos time (`vercel.json`).
+
+How it works: `briefing_metrics(p_end)` computes every figure in SQL (collections vs last week, new sales, outstanding, overdue by age, top overdue clients, installments due in the next 7 days, per-estate collection rates). `src/lib/briefing.ts` formats them and pre-computes comparisons, then Claude writes the briefing through a forced structured tool call. Claude never sees raw data rows and never does arithmetic. Each briefing stores the exact metrics snapshot it was written from, and briefings are admin-only and immutable (RLS).
